@@ -14,7 +14,7 @@
   const DATA = {
     "ACTIONS": [
       { "id": "raise_hand", "name": "Raise a hand", "cue": "Raise your hand if...", "help": "Hand up high and keep it there, or keep both hands down." },
-      { "id": "count_fingers", "name": "Count on your fingers", "cue": "Hold up 0 to 5 fingers", "help": "Hold your answer up to the camera. Five means five or more. A fist is zero." },
+      { "id": "count_fingers", "name": "Count on your fingers", "cue": "Show with your fingers...", "help": "Hold your answer up to the camera. Five means five or more. A fist is zero." },
       { "id": "thumbs_vote", "name": "Thumbs up, down or sideways", "cue": "Thumbs up, down or sideways", "help": "Up means guilty as charged, I agree. Down means not a chance. Sideways means you can't decide." },
       { "id": "cover_left_eye", "name": "Cover your left eye", "cue": "Cover your LEFT eye if...", "help": "Your left: it's on the left of your own picture (your camera is a mirror). If not, keep both eyes open." },
       { "id": "cover_left_ear", "name": "Cover your left ear", "cue": "Cover your LEFT ear if...", "help": "Your left: it's on the left of your own picture (your camera is a mirror). If not, hands down." },
@@ -36,12 +36,12 @@
           { "prompt": "you've ever scheduled an email so it looks like you worked late", "decoy": "you've ever worked from bed for a whole day" }
         ],
         "count_fingers": [
-          { "prompt": "How many cups of coffee have you had today?", "decoy": "How many meetings do you have left today?" },
-          { "prompt": "How many unread messages are sitting in your work chat right now?", "decoy": "How many people have you messaged today?" },
-          { "prompt": "How many times have you said 'you're on mute' this week?", "decoy": "How many days did you work from home this week?" },
-          { "prompt": "How many passwords have you reset this year?", "decoy": "How many apps do you have open right now?" },
-          { "prompt": "How many snacks are within arm's reach right now?", "decoy": "How many pens are on your desk right now?" },
-          { "prompt": "How many hours of sleep did you get last night, minus three?", "decoy": "How many glasses of water have you had today?" }
+          { "prompt": "how many cups of coffee you've had today", "decoy": "how many meetings you have left today" },
+          { "prompt": "how many unread messages are sitting in your work chat right now", "decoy": "how many people you've messaged today" },
+          { "prompt": "how many times you've said 'you're on mute' this week", "decoy": "how many days you worked from home this week" },
+          { "prompt": "how many passwords you've reset this year", "decoy": "how many apps you have open right now" },
+          { "prompt": "how many snacks are within arm's reach right now", "decoy": "how many pens are on your desk right now" },
+          { "prompt": "how many hours of sleep you got last night, minus three", "decoy": "how many glasses of water you've had today" }
         ],
         "thumbs_vote": [
           { "prompt": "Camera-off meetings are the real crime.", "decoy": "Fridays should finish at lunchtime." },
@@ -86,12 +86,12 @@
           { "prompt": "you still sleep with a soft toy", "decoy": "you sleep with the window open" }
         ],
         "count_fingers": [
-          { "prompt": "How many countries have you been to? (five or more is five)", "decoy": "How many languages can you say 'hello' in? (five or more is five)" },
-          { "prompt": "How many pets have you had in your life?", "decoy": "How many siblings do you have?" },
-          { "prompt": "How many times have you moved house?", "decoy": "How many plants are in your home?" },
-          { "prompt": "How many alarms did you set this morning?", "decoy": "How many times did you check your phone before getting up?" },
-          { "prompt": "How many musical instruments have you tried to learn?", "decoy": "How many sports have you played in a team?" },
-          { "prompt": "How many takeaway meals have you had this week?", "decoy": "How many times have you cooked dinner this week?" }
+          { "prompt": "how many countries you've been to (five or more is five)", "decoy": "how many languages you can say 'hello' in (five or more is five)" },
+          { "prompt": "how many pets you've had in your life", "decoy": "how many siblings you have" },
+          { "prompt": "how many times you've moved house", "decoy": "how many plants are in your home" },
+          { "prompt": "how many alarms you set this morning", "decoy": "how many times you checked your phone before getting up" },
+          { "prompt": "how many musical instruments you've tried to learn", "decoy": "how many sports you've played in a team" },
+          { "prompt": "how many takeaway meals you've had this week", "decoy": "how many times you've cooked dinner this week" }
         ],
         "thumbs_vote": [
           { "prompt": "Pineapple belongs on pizza.", "decoy": "Breakfast is the best meal of the day." },
@@ -136,12 +136,12 @@
           { "prompt": "you've ever pretended to be on the phone to avoid someone", "decoy": "you've ever had a phone call that lasted over an hour" }
         ],
         "count_fingers": [
-          { "prompt": "How many people in your contacts would you never actually call?", "decoy": "How many people have you called this week?" },
-          { "prompt": "How many lies have you told today, honestly?", "decoy": "How many compliments have you given today?" },
-          { "prompt": "How many times have you hit snooze this week? (five or more is five)", "decoy": "How many times have you exercised this week?" },
-          { "prompt": "How many group chats have you muted?", "decoy": "How many group chats are you in that you actually enjoy?" },
-          { "prompt": "How many people here would you trust with your phone unlocked?", "decoy": "How many people here have you met in person?" },
-          { "prompt": "How many grudges are you holding right now?", "decoy": "How many birthdays do you know by heart?" }
+          { "prompt": "how many people in your contacts you'd never actually call", "decoy": "how many people you've called this week" },
+          { "prompt": "how many lies you've told today, honestly", "decoy": "how many compliments you've given today" },
+          { "prompt": "how many times you've hit snooze this week (five or more is five)", "decoy": "how many times you've exercised this week" },
+          { "prompt": "how many group chats you've muted", "decoy": "how many group chats you're in that you actually enjoy" },
+          { "prompt": "how many people here you'd trust with your phone unlocked", "decoy": "how many people here you've met in person" },
+          { "prompt": "how many grudges you're holding right now", "decoy": "how many birthdays you know by heart" }
         ],
         "thumbs_vote": [
           { "prompt": "Reading your partner's messages is fair game.", "decoy": "Couples should share a streaming account." },
@@ -196,7 +196,8 @@
   function fullText(actionId, text) {
     const a = action(actionId);
     if (!a || !text) return text || '';
-    if (actionId === 'count_fingers' || actionId === 'thumbs_vote') return text;
+    if (actionId === 'count_fingers') return `Show with your fingers ${text}.`;
+    if (actionId === 'thumbs_vote') return text;
     return `${a.cue.replace(/\.\.\.$/, '')} ${text}.`;
   }
 

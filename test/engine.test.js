@@ -233,6 +233,9 @@ test('camera: lineup frames are relayed in batches; the FREEZE photo goes out on
   assert.deepEqual(ctx.last('frames').data, { p2: IMG });
   toEnd(ctx);
   assert.ok(ctx.room.input('p3', { type: 'snap', case: 1, data: IMG }));
+  toEnd(ctx);
+  assert.equal(ctx.room.phase, 'hold');
+  assert.equal(ctx.room.input('p2', { type: 'frame', data: IMG }), false, 'no live frames after FREEZE');
   assert.deepEqual(ctx.last('snap').data, { case: 1, id: 'p3', data: IMG });
   assert.ok(!JSON.stringify(ctx.last('phase').data).includes('base64'), 'pictures never ride in the phase');
 });

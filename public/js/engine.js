@@ -444,7 +444,8 @@
 
     // Lineup frames: kept per player and relayed in batches (only while there's a lineup to look at).
     frame(id, data) {
-      if (!this.isPlaying(id) || !['dossier', 'countdown', 'hold', 'reveal'].includes(this.phase)) return false;
+      // Live frames only until FREEZE; after that the lineup is everyone's FREEZE photo.
+      if (!this.isPlaying(id) || !['dossier', 'countdown'].includes(this.phase)) return false;
       const clean = sanitizeImage(data, MAX_FRAME_CHARS);
       if (!clean) return false;
       this.frames.set(id, clean);

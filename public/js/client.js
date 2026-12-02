@@ -656,6 +656,8 @@
     $('case-phase').textContent = PHASE_TITLE[p.phase] || '';
     renderDossier(p);
     $('brief').hidden = $('dossier').hidden;
+    // After FREEZE the cameras stop: each mugshot becomes that player's FREEZE photo.
+    $('lineup').classList.toggle('frozen', p.phase === 'hold' || p.phase === 'reveal');
     renderLineup(p);
     const playing = inLineup(p);
     const ready = (p.ready || []).includes(state.playerId);
@@ -955,14 +957,14 @@
     const p = state.phase;
     if (!p || state.away || $('case-view').hidden) return;
     const mine = document.querySelector('#lineup .mug.me canvas.mug-live');
-    if (mine) {
+    if (mine && !(p.phase === 'hold' || p.phase === 'reveal')) {
       const on = Camera.drawLineup(mine);
       mine.closest('.mug').classList.toggle('has-live', on);
     }
     if (p.phase === 'countdown') runCountdown(p);
     tickCorner(p);
     const now = performance.now();
-    if (inLineup(p) && Camera.on && now - cs.lastFrame >= Engine.FRAME_MS) {
+    if (inLineup(p) && Camera.on && (p.phase === 'dossier' || p.phase === 'countdown') && now - cs.lastFrame >= Engine.FRAME_MS) {
       cs.lastFrame = now;
       const data = Camera.lineupImage(192, Engine.MAX_FRAME_CHARS - 2000);
       if (data) net.emit('input', { type: 'frame', data });

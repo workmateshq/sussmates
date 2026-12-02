@@ -95,6 +95,11 @@ body.noir-bw .mug-live, body.noir-bw .mug-freeze img { filter: grayscale(1) cont
 .mug.has-freeze .mug-freeze { display: block; animation: pop 0.4s var(--spring); }
 .mug-freeze img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #8f8b80; }
 .mug-freeze small { position: absolute; left: 0; right: 0; bottom: 1px; font-family: var(--type); font-size: 9px; color: #333; text-align: center; }
+/* After FREEZE: the photo fills the mugshot and the live picture goes */
+.lineup.frozen .mug.has-freeze .mug-live, .lineup.frozen .mug.has-freeze .mug-avatar { display: none; }
+.lineup.frozen .mug.has-freeze .mug-freeze { inset: 0; width: auto; padding: 0; background: none; transform: none; box-shadow: none; animation: none; }
+.lineup.frozen .mug-freeze img { width: 100%; height: 100%; aspect-ratio: auto; background: none; }
+.lineup.frozen .mug-freeze small { display: none; }
 /* The verdict stamps */
 .mug-stamp {
   position: absolute; left: 50%; top: 42%; z-index: 5; padding: 4px 16px; white-space: nowrap; font-size: clamp(22px, 3vw, 38px); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
