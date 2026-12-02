@@ -212,7 +212,8 @@
     const host = everyone().find((m) => m.id === state.hostId);
     const need = Math.max(0, MIN_PLAYERS - count);
     $('start-btn').disabled = need > 0;
-    $('start-btn').textContent = need ? `Needs ${need} more suspect${need === 1 ? '' : 's'}` : `Start the interrogation (${count})`;
+    const practice = count < Engine.SCORING_PLAYERS;
+    $('start-btn').textContent = need ? `Needs ${need} more suspect${need === 1 ? '' : 's'}` : count === 1 ? 'Start solo practice' : practice ? 'Start practice (2 players)' : `Start the interrogation (${count})`;
     const canStart = isHost() && !state.lobby.started;
     $('start-btn').hidden = !canStart;
     $('deck').hidden = !canStart;
@@ -674,9 +675,11 @@
     const playing = inLineup(p);
     const ready = (p.ready || []).includes(state.playerId);
     $('ready-btn').hidden = !(p.phase === 'dossier' && playing && !ready);
+    $('practice-done').hidden = !(p.phase === 'hold' && p.practice && isHost());
     $('case-help').innerHTML = !playing && p.phase !== 'reveal' ? "You're in the gallery: watch the lineup and spot the Mole."
       : p.phase === 'dossier' ? (ready ? `Ready. Waiting for the others (${(p.ready || []).length}/${p.lineup.length})...` : 'Read your file, then get your hand ready. It starts on FREEZE.')
         : p.phase === 'countdown' ? 'On FREEZE: do it and hold it.'
+          : p.phase === 'hold' && p.practice ? 'Hold the pose and check how you look on camera. Real games have a Mole to catch here.'
           : p.phase === 'hold' ? (p.accusations && p.accusations[state.playerId] ? `You accused <b>${esc(memberById(p.accusations[state.playerId]).name)}</b>. Click another mugshot to change your mind.` : 'Keep holding the pose. Click a mugshot to accuse your suspect.')
             : '';
   }
@@ -800,6 +803,13 @@
       return;
     }
     const full = Cases.fullText(d.action, d.prompt);
+    if (d.practice) {
+      $('dossier-stamp').textContent = 'PRACTICE';
+      $('dossier-role').textContent = 'Practice case';
+      $('dossier-text').textContent = full;
+      $('dossier-note').textContent = `No Mole this time. Do it on FREEZE and check your pose in the lineup. (The Mole would have had: "${Cases.fullText(d.action, d.decoy)}")`;
+      return;
+    }
     if (d.role === 'mole') {
       $('dossier-stamp').textContent = 'THE MOLE';
       $('dossier-role').textContent = "You're the Mole";
@@ -836,6 +846,15 @@
   $('dossier').addEventListener('pointercancel', endPeek);
   $('dossier').addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) unseal(); } });
   $('dossier').addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') setSealed(true); });
+
+  // Practice: the host ends the hold when they're happy with their pose.
+  $('practice-done').addEventListener('click', () => {
+    const p = state.phase;
+    if (!p || p.phase !== 'hold') return;
+    net.emit('input', { type: 'next', case: p.case });
+    $('practice-done').hidden = true;
+    play('key', true);
+  });
 
   $('ready-btn').addEventListener('click', () => {
     const p = state.phase;
@@ -891,6 +910,7 @@
     requestAnimationFrame(fitLineup);
     $('verdict-prompt').textContent = Cases.fullText(r.action, r.prompt);
     $('verdict-decoy').textContent = Cases.fullText(r.action, r.decoy);
+    $('decoy-tag').textContent = r.practice ? 'The Mole would have had' : "The Mole's cover story";
     $('verdict-banner').innerHTML = '';
     $('crimeboard').innerHTML = '';
     if (k) play('sting');
@@ -904,10 +924,10 @@
         tile.classList.toggle('is-mole', mole);
         tile.classList.toggle('busted', r.busted.includes(id));
         tile.classList.toggle('framed', r.framed === id);
-        stamp.textContent = mole ? (r.busted.includes(id) ? 'Guilty' : 'The Mole') : r.framed === id ? 'Framed' : 'Clean';
+        stamp.textContent = r.practice ? 'Practice' : mole ? (r.busted.includes(id) ? 'Guilty' : 'The Mole') : r.framed === id ? 'Framed' : 'Clean';
         replay(stamp, 'thud');
       });
-      if (k) play(r.busted.length ? 'busted' : 'escaped');
+      if (k && !r.practice) play(r.busted.length ? 'busted' : 'escaped');
       if (k) later(250, () => play('stamp'));
     });
     later(k * 2800, () => {
@@ -915,6 +935,10 @@
       const were = (ids) => (ids.length > 1 || ids[0] === state.playerId ? 'were' : 'was');
       const escaped = r.moles.filter((id) => !r.busted.includes(id));
       const lines = [];
+      if (r.practice) {
+        const short = Engine.SCORING_PLAYERS - p.lineup.length;
+        lines.push(`<b>Practice case.</b> No Mole, no points. Invite ${short > 1 ? `${short} more mates` : 'one more mate'} to play for real.`);
+      }
       if (r.busted.length) lines.push(`<b>Busted!</b> ${esc(names(r.busted))} ${were(r.busted)} the Mole.`);
       if (escaped.length) lines.push(`<b>Got away!</b> ${esc(names(escaped))} ${were(escaped)} the Mole and slipped out the back.`);
       if (r.unanimous) lines.push(`Unanimous bust: +${Engine.UNANIMOUS_BONUS} to every detective.`);
@@ -1042,7 +1066,7 @@
   function showResults({ standings, winnerIds, mostWanted }) {
     clearGameScreens();
     const winners = standings.filter((r) => winnerIds.includes(r.id));
-    let title = 'Nobody scored. The whole precinct is under investigation.';
+    let title = standings.length < Engine.SCORING_PLAYERS ? 'Practice over. Round up 3 or more suspects to play for real.' : 'Nobody scored. The whole precinct is under investigation.';
     if (winners.length === 1) title = winners[0].id === state.playerId ? "You're the Chief Detective!" : `${winners[0].name} is the Chief Detective!`;
     else if (winners.length > 1) title = `A tie! ${winners.map((w) => nameOf(w)).join(' & ')} share the badge.`;
     $('results-title').textContent = title;

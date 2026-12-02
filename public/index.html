@@ -54,7 +54,7 @@
     <p class="hint" id="connecting-hint" style="display:none;">Connecting...</p>
 
     <div id="room-view" style="display:none;">
-      <p class="rules-line">3 to 12 players, cameras on. Everyone gets a secret case file. One of you is the <b>Mole</b> with a fake one. Do the gesture on <b>FREEZE</b>, hold the pose, and accuse the rat.</p>
+      <p class="rules-line">Practise solo, or play with 3 to 8 mates, cameras on. Everyone gets a secret case file. One of you is the <b>Mole</b> with a fake one. Do the gesture on <b>FREEZE</b>, hold the pose, and accuse the rat.</p>
       <div class="deck" id="deck">
         <p class="deck-title">The case deck</p>
         <label>Cases <select id="deck-cases"><option>5</option><option selected>6</option><option>7</option><option>8</option></select></label>
@@ -73,7 +73,7 @@
           <input type="text" id="share-link" readonly aria-label="Invite link">
           <button class="btn amber small" id="copy-btn">Copy link</button>
         </div>
-        <p class="hint">Send this link to your mates. They join straight away. Anyone after the first 12 watches from the gallery.</p>
+        <p class="hint">Send this link to your mates. They join straight away. Anyone after the first 8 watches from the gallery.</p>
         <button class="btn ghost" id="leave-btn">Leave the precinct</button>
       </div>
     </div>
@@ -129,11 +129,12 @@
       <div class="lineup" id="lineup"></div>
       <p class="case-help" id="case-help"></p>
       <button class="btn small" id="ready-btn" type="button" hidden>Got it. Ready.</button>
+      <button class="btn small amber" id="practice-done" type="button" hidden>Done. Show me the verdict.</button>
 
       <div class="verdict" id="verdict" hidden>
         <div class="evidence">
           <div class="exhibit real"><span class="exhibit-tag">The real case</span><p id="verdict-prompt"></p></div>
-          <div class="exhibit decoy"><span class="exhibit-tag">The Mole's cover story</span><p id="verdict-decoy"></p></div>
+          <div class="exhibit decoy"><span class="exhibit-tag" id="decoy-tag">The Mole's cover story</span><p id="verdict-decoy"></p></div>
         </div>
         <div class="verdict-banner" id="verdict-banner"></div>
         <div class="crimeboard" id="crimeboard"></div>

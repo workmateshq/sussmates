@@ -1,13 +1,14 @@
 # Sussmates
 
-A webcam social-deduction party game for 3 to 12 mates, set in a smoky 1940s interrogation room. Everyone gets a secret case file and does the same gesture on camera at the same moment: raise a hand, hold up fingers, thumbs up or down, cover your left eye, your left ear or your mouth. One of you is **the Mole**, whose file has a different question. Hold the pose, study the lineup and accuse the rat.
+A webcam social-deduction party game for 3 to 8 mates (or solo practice), set in a smoky 1940s interrogation room. Everyone gets a secret case file and does the same gesture on camera at the same moment: raise a hand, hold up fingers, thumbs up or down, cover your left eye, your left ear or your mouth. One of you is **the Mole**, whose file has a different question. Hold the pose, study the lineup and accuse the rat.
 
 Play it at **https://workmateshq.github.io/sussmates/**, or jump into a shared room at **https://workmateshq.github.io/sussmates/mate**. It's built to run inside [Workmates](https://github.com/zakrowling/workmates) as an embedded game (`?group=<id>` puts everyone at a table in the same room).
 
 ## How to play
 
-- **Players and the gallery**: the first 12 people in a room get a seat. Everyone after that (and anyone arriving mid-game) watches from the gallery.
+- **Players and the gallery**: the first 8 people in a room get a seat. Everyone after that (and anyone arriving mid-game) watches from the gallery.
 - **Cameras on**: your camera is cut out of your background (the same MediaPipe selfie segmentation as Pickymates) and framed from the waist up, so raised hands and fingers stay in shot. No camera? You play as your avatar, which is very suspicious.
+- **Practice (1 or 2 players)**: no Mole and no points. Your file shows the real prompt and what the Mole would have had; do the gesture on FREEZE, check your pose in the lineup (a 10-second hold the host can end early with **Done**), then see the verdict.
 - **The case deck**: the host picks 5 to 8 cases, a prompt pack (*After-Hours Office Noir*, *Classic Alibis & Icebreakers*, *Hardboiled & Unhinged*, or all three) and the gestures (all six shuffled, never the same twice running, or just one).
 
 ### A case
@@ -15,7 +16,7 @@ Play it at **https://workmateshq.github.io/sussmates/**, or jump into a shared r
 1. **Briefing**: a 30-second how-to-play at the start of the game (the host can skip it).
 2. **Your dossier (12 seconds)**: a manila case file, sealed and blurred until you **press and hold** it, so nothing leaks while you're screen-sharing. A quick tap keeps it open; tap again to seal it.
    - **Detectives** get the real prompt, e.g. *Raise your hand if you've ever muted yourself just to laugh at someone.*
-   - **The Mole** gets a decoy for the same gesture (*Raise your hand if you've ever taken a call from the bathroom*) and knows they're the Mole. One Mole for up to 6 players, two from 7 (who know each other).
+   - **The Mole** gets a decoy for the same gesture (*Raise your hand if you've ever taken a call from the bathroom*) and knows they're the Mole. One Mole for up to 6 players, two for 7 or 8 (who know each other).
    - Press **Got it. Ready.** Once everyone has, the countdown starts.
 3. **3, 2, 1, FREEZE!**: a big countdown on the host's clock, so it lands at the same instant everywhere. At FREEZE a flashbulb goes off and everyone's camera takes a sharper photo, pinned to their mugshot like a polaroid.
 4. **Hold and interrogate (25 seconds)**: hold the pose under the interrogation lamp while everyone studies the lineup for late movers, wrong finger counts, mirrored left/right slip-ups and shifty eyes. Click a mugshot to stamp it **SUSPECT** (click again to take it back). Accusations show live on each tile. Once everyone's accused someone, it wraps up 3 seconds later.
@@ -40,7 +41,7 @@ There is no game server. Sussmates is peer-to-peer like the other …mates games
 - **The host's browser runs the room** ([`public/js/engine.js`](public/js/engine.js), a `GameRoom`): a state machine through `intro` → `dossier` → `countdown` → `hold` → `reveal`, then the results. Every deadline is on the host's clock, and every client compensates for its offset from it (NTP-style pings in [`net.js`](public/js/net.js)), so the countdown and FREEZE line up across the room.
 - **Inputs**: `ready`, `accuse {target}`, `next`, `skipIntro`, `rename`, and the pictures (`frame`, `snap`).
 - **Secrets**: the prompts never go in the public phase updates. Each player gets their own `dossier` message, and the real prompt and decoy are only broadcast at the verdict.
-- **Pictures, not video**: each player sends a small cut-out frame (192×144 WebP) a few times a second, and the host relays them in batches as a `frames` event. At FREEZE each sends a sharper 360×270 photo (`snap`). Pictures never ride in the phase updates. This keeps it light enough for 12 players on one host. The movement is a bit jerky, so the FREEZE photo is the evidence that counts. Your own tile shows your camera live and smooth.
+- **Pictures, not video**: each player sends a small cut-out frame (192×144 WebP) a few times a second, and the host relays them in batches as a `frames` event. At FREEZE each sends a sharper 360×270 photo (`snap`). Pictures never ride in the phase updates. This keeps it light enough for 8 players on one host. The movement is a bit jerky, so the FREEZE photo is the evidence that counts. Your own tile shows your camera live and smooth.
 - **Reconnects and late joiners**: a returning player gets their dossier and the pictures so far; anyone new watches from the gallery. If the host leaves, another player takes over.
 - **Black and white**: on by default (a high-contrast filter on every camera picture); the half-moon button switches to colour.
 - **Audio**: synthesised in the browser with the Web Audio API: typewriter keys as your file unseals, countdown knocks, the flashbulb and shutter at FREEZE, rubber-stamp thuds, a brassy sting at the verdict, a siren for a bust and a sly bass slide for an escape. The golf clap at the end is a recording ([`public/sound/golf-clap.mp3`](public/sound/golf-clap.mp3)). One mute button.
@@ -68,7 +69,7 @@ npm install
 npm start
 ```
 
-Open http://localhost:3000. You need 3 players, so open two more windows (or use `?debug&min=1` on the host). An internet connection is needed for PeerJS and the camera models.
+Open http://localhost:3000. Start on your own for solo practice, or open two more windows for a real game. An internet connection is needed for PeerJS and the camera models.
 
 ## Test
 

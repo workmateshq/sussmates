@@ -62,18 +62,38 @@ test('the case deck: 3 packs x 6 actions, every case has a real prompt and a dif
 });
 
 test('Moles: one for up to 6 players, two from 7', () => {
-  assert.deepEqual([3, 4, 6, 7, 12].map(moleCount), [1, 1, 1, 2, 2]);
+  assert.deepEqual([3, 4, 6, 7, 8].map(moleCount), [1, 1, 1, 2, 2]);
 });
 
-test('needs 3 players; up to 12 get a seat, the rest watch', () => {
+test('up to 8 get a seat, the rest watch', () => {
+  assert.equal(MAX_PLAYERS, 8);
   const ctx = makeRoom();
-  ctx.room.join('p1', 'A');
-  ctx.room.join('p2', 'B');
-  assert.equal(ctx.room.start('p1'), false);
-  for (let i = 3; i <= 14; i++) ctx.room.join(`p${i}`, `P${i}`);
-  assert.equal(ctx.room.players.length, MAX_PLAYERS);
+  for (let i = 1; i <= 10; i++) ctx.room.join(`p${i}`, `P${i}`);
+  assert.equal(ctx.room.players.length, 8);
   assert.equal(ctx.room.crowd.length, 2);
   assert.ok(ctx.room.start('p1'));
+  assert.equal(ctx.room.practice, false);
+});
+
+test('solo practice: no Mole, the decoy shown alongside, a short hold the host can end, no points', () => {
+  const ctx = makeRoom();
+  ctx.room.join('p1', 'A');
+  assert.ok(ctx.room.start('p1', { intro: false }));
+  assert.equal(ctx.room.practice, true);
+  assert.deepEqual(ctx.room.current.moles, []);
+  const d = dossierOf(ctx, 'p1');
+  assert.equal(d.role, 'detective');
+  assert.equal(d.practice, true);
+  assert.equal(d.decoy, ctx.room.current.decoy);
+  ctx.room.input('p1', { type: 'ready', case: 1 });
+  toEnd(ctx);
+  assert.equal(ctx.room.phase, 'hold');
+  assert.ok(ctx.room.phaseEndsAt - ctx.now() <= E.PRACTICE_HOLD_MS);
+  assert.equal(ctx.room.input('p1', { type: 'accuse', case: 1, target: 'p1' }), false);
+  ctx.room.input('p1', { type: 'next', case: 1 });
+  assert.equal(ctx.room.phase, 'reveal');
+  assert.equal(ctx.last('phase').data.result.practice, true);
+  assert.equal(ctx.room.totals.get('p1').total, 0);
 });
 
 test('a case: private dossiers (the Mole gets the decoy), ready ends it early, then 3-2-1-FREEZE and the hold', () => {

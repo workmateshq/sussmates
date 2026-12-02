@@ -1,5 +1,5 @@
 /* Sussmates: the lobby (12 seats in a booking-room lineup, the case deck, the room code) and the mugshot check. */
-.slots { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 14px; }
+.slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
 .slot {
   border-radius: 4px; padding: 8px 2px; min-height: 104px; position: relative;
   display: flex; flex-direction: column; align-items: center; gap: 5px; color: var(--muted);
@@ -55,6 +55,6 @@ body.noir-bw .cam-face canvas, body.noir-bw .slot-cam { filter: grayscale(1) con
 .cam-copy .btn[hidden] { display: none; }
 
 @media (max-width: 640px) {
-  .slots { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .slots { gap: 6px; }
   .deck { grid-template-columns: 1fr; }
 }

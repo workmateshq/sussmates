@@ -18,8 +18,10 @@
   else root.SussmatesEngine = factory(root.SussmatesCases);
 })(typeof self !== 'undefined' ? self : this, (Cases) => {
   const TICK_RATE = 10; // phase checks per second
-  const MAX_PLAYERS = 12;
-  const MIN_PLAYERS = 3; // a Mole and two detectives
+  const MAX_PLAYERS = 8;
+  const MIN_PLAYERS = 1; // solo works, as practice
+  const SCORING_PLAYERS = 3; // a Mole and two detectives; fewer is practice (no Mole, no points)
+  const PRACTICE_HOLD_MS = 10000; // practice: just you (or two of you) holding the pose
   const CASES_DEFAULT = 6;
   const CASES_MIN = 5;
   const CASES_MAX = 8;
@@ -68,7 +70,7 @@
     throw new Error('Unable to allocate a unique room code');
   }
 
-  // How many Moles: one for up to 6 players, two from 7.
+  // How many Moles: one for up to 6 players, two for 7 or 8.
   const moleCount = (players) => (players >= 7 ? 2 : 1);
 
   // Scores a case. accusations: Map accuser -> target. Moles are busted when they're among the most accused (the
@@ -168,7 +170,7 @@
       }
     }
 
-    // Before a game the first 12 get a seat; everyone else (and anyone arriving mid-game) watches from the crowd.
+    // Before a game the first 8 get a seat; everyone else (and anyone arriving mid-game) watches from the crowd.
     join(id, preferredName) {
       if (this.members.has(id)) return { ok: false, error: 'Already in this room.' };
       const players = this.players;
@@ -262,6 +264,8 @@
         dossierMs: clamp(options.dossierSeconds, 3, 30, DOSSIER_MS / 1000) * 1000,
       };
       this.cases = clamp(Math.round(options.cases), CASES_MIN, CASES_MAX, CASES_DEFAULT);
+      this.practice = this.players.length < SCORING_PLAYERS;
+      if (this.practice) this.options.holdMs = Math.min(this.options.holdMs, PRACTICE_HOLD_MS);
       this.deck = this.buildDeck(packs, actions);
       this.game += 1;
       this.started = true;
@@ -340,6 +344,7 @@
     // Moles: whoever's been the Mole least so far, at random among them.
     pickMoles() {
       const here = this.order.filter((id) => this.members.has(id));
+      if (this.practice) return [];
       const n = Math.min(moleCount(here.length), Math.max(1, here.length - 1));
       const ranked = shuffle(here, this.random).sort((a, b) => (this.moleTurns.get(a) || 0) - (this.moleTurns.get(b) || 0));
       return ranked.slice(0, n);
@@ -378,6 +383,8 @@
         action: c.action,
         prompt: mole ? c.decoy : c.prompt,
         moles: c.moles.length,
+        practice: this.practice,
+        decoy: this.practice ? c.decoy : undefined,
         partners: mole ? c.moles.filter((m) => m !== id).map((m) => this.memberInfo(m)) : [],
       };
     }
@@ -410,7 +417,7 @@
     }
 
     accuse(id, target) {
-      if (this.phase !== 'hold' || !this.isPlaying(id)) return false;
+      if (this.phase !== 'hold' || !this.isPlaying(id) || this.practice) return false;
       if (target === null) {
         this.accusations.delete(id);
         this.broadcastPhase();
@@ -471,6 +478,7 @@
         decoy: c.decoy,
         moles: c.moles.slice(),
         accusations: Object.fromEntries(this.accusations),
+        practice: this.practice,
         ...scored,
       };
       this.ready = new Set();
@@ -478,6 +486,8 @@
     }
 
     next(id) {
+      // Practice: nobody to accuse, so the host can end the hold early.
+      if (this.phase === 'hold' && this.practice && id === this.hostId) { this.reveal(); return true; }
       if (this.phase !== 'reveal') return false;
       if (id !== this.hostId && !this.isPlaying(id)) return false;
       this.ready.add(id);
@@ -535,7 +545,7 @@
     phasePayload() {
       const p = {
         phase: this.phase, case: this.caseNo, cases: this.cases, now: this.now(), phaseEndsAt: this.phaseEndsAt, phaseMs: this.phaseMs,
-        totals: [...this.totals.values()].map((t) => ({ ...t })), lineup: this.order.slice(), options: { ...this.options },
+        totals: [...this.totals.values()].map((t) => ({ ...t })), lineup: this.order.slice(), options: { ...this.options }, practice: !!this.practice,
       };
       if (this.current && this.phase !== 'intro') {
         p.action = this.current.action;
@@ -582,6 +592,8 @@
     TICK_RATE,
     MAX_PLAYERS,
     MIN_PLAYERS,
+    SCORING_PLAYERS,
+    PRACTICE_HOLD_MS,
     CASES_DEFAULT,
     CASES_MIN,
     CASES_MAX,
