@@ -485,6 +485,9 @@
 
   net.on('gameStarted', (payload) => {
     Audio.stopPodium();
+    // A new game (e.g. Reopen the case): close the last one's final verdict and anything else on top.
+    hideOverlays();
+    $('confetti').replaceChildren();
     state.away = false;
     state.over = null;
     state.game = { id: payload.game, totals: payload.totals || [] };
@@ -558,6 +561,11 @@
       return showIntro(p);
     }
     hideIntro();
+    if (p.phase === 'board') {
+      if (!$('board-overlay').classList.contains('show')) showBoard(p);
+      return;
+    }
+    $('board-overlay').classList.remove('show');
     if (['dossier', 'countdown', 'hold', 'reveal'].includes(p.phase)) showCase(p, force);
   }
 
@@ -709,7 +717,7 @@
     const width = box.clientWidth;
     const top = box.getBoundingClientRect().top;
     // At the verdict the evidence and crime board need room below.
-    const height = Math.max(240, innerHeight / zoom - top / zoom - ($('verdict').hidden ? 110 : 300));
+    const height = Math.max(240, innerHeight / zoom - top / zoom - ($('verdict').hidden ? 110 : 230));
     const gap = 12;
     let best = { cols: 1, w: 0 };
     for (let cols = 1; cols <= n; cols++) {
@@ -869,7 +877,6 @@
     requestAnimationFrame(fitLineup);
     $('verdict-prompt').textContent = Cases.fullText(r.action, r.prompt);
     $('verdict-banner').innerHTML = '';
-    $('crimeboard').innerHTML = '';
     // The verdict: a vibraphone sting (the synthesised brass chord if it hasn't loaded).
     if (k && !Audio.sample('vibraphone-sting', 0.8)) play('sting');
     const tiles = () => [...document.querySelectorAll('#lineup .mug')];
@@ -910,19 +917,23 @@
         const pts = r.points[tile.dataset.id] || 0;
         tile.querySelector('.mug-points').textContent = pts ? `+${pts}` : '';
       });
-      renderCrimeboard(p);
       if (k && (r.points[state.playerId] || 0) > 0) play('points');
       announce(`${$('verdict-banner').textContent} The real case: ${$('verdict-prompt').textContent}`);
     });
     later(k * 4200, () => { cs.discussing = true; });
   }
 
-  function renderCrimeboard(p) {
-    const r = p.result;
+  // ---------- The crime board, between cases ----------
+  function showBoard(p) {
+    const gained = p.gained || {};
     const rows = (p.totals || []).slice().sort((a, b) => b.total - a.total || a.number - b.number);
-    $('crimeboard').innerHTML = `<p class="board-title">The crime board</p>${rows.map((t, i) => `<div class="board-row" style="--pc:${t.color};animation-delay:${0.06 * i}s">`
+    $('board-kicker').textContent = `After case ${p.case} of ${p.cases}`;
+    $('board-next').textContent = p.case + 1 === p.cases ? 'Next up: the last case.' : `Case ${p.case + 1} is next.`;
+    $('crimeboard').innerHTML = `${rows.map((t, i) => `<div class="board-row" style="--pc:${t.color};animation-delay:${0.06 * i}s">`
       + `<span class="pl">${i + 1}</span>${avatarImg(t.name, 'board-av', t.color)}<span class="nm">${esc(t.id === state.playerId ? `${t.name} (you)` : t.name)}</span>`
-      + `<span class="gain">${r.points[t.id] ? `+${r.points[t.id]}` : ''}</span><span class="tot">${t.total}</span></div>`).join('')}`;
+      + `<span class="gain">${gained[t.id] ? `+${gained[t.id]}` : ''}</span><span class="tot">${t.total}</span></div>`).join('')}`;
+    $('board-overlay').classList.add('show');
+    play('stamp');
   }
 
   // The corner: the countdown; at the reveal, Continue for players (the host moves everyone on at once).

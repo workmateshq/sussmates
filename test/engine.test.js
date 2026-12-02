@@ -183,7 +183,7 @@ test('verdict voiceovers take turns: busted-01..03 and escaped-01..03', () => {
   for (let c = 1; c <= 8; c++) {
     toEnd(ctx); toEnd(ctx); toEnd(ctx); // nobody accuses: the Mole escapes every time
     vos.push(ctx.last('phase').data.result.vo);
-    toEnd(ctx);
+    toEnd(ctx); toEnd(ctx);
   }
   assert.deepEqual(vos, ['escaped-01', 'escaped-02', 'escaped-03', 'escaped-01', 'escaped-02', 'escaped-03', 'escaped-01', 'escaped-02']);
 });
@@ -195,6 +195,9 @@ test('Continue: the host moves on at once; anyone else once every player has', (
   ctx.room.input('p2', { type: 'next', case: 1 });
   assert.equal(ctx.room.phase, 'reveal');
   ctx.room.input('p1', { type: 'next', case: 1 });
+  assert.equal(ctx.room.phase, 'board', 'the crime board');
+  assert.deepEqual(ctx.last('phase').data.gained, ctx.room.result.points);
+  toEnd(ctx);
   assert.equal(ctx.room.phase, 'dossier');
   assert.equal(ctx.room.caseNo, 2);
 });
@@ -205,7 +208,7 @@ test('a whole game: 6 cases (5-8 by choice), every player is the Mole fairly, a 
   for (let c = 1; c <= 6; c++) {
     assert.equal(ctx.room.caseNo, c);
     actions.push(ctx.room.current.action);
-    toEnd(ctx); toEnd(ctx); toEnd(ctx); toEnd(ctx);
+    toEnd(ctx); toEnd(ctx); toEnd(ctx); toEnd(ctx); toEnd(ctx);
   }
   assert.equal(ctx.room.phase, 'results');
   const over = ctx.last('gameOver').data;
@@ -221,7 +224,7 @@ test('a chosen pack and action', () => {
   for (let c = 1; c <= 3; c++) {
     assert.equal(ctx.room.current.pack, 'office');
     assert.equal(ctx.room.current.action, 'cover_mouth');
-    toEnd(ctx); toEnd(ctx); toEnd(ctx); toEnd(ctx);
+    toEnd(ctx); toEnd(ctx); toEnd(ctx); toEnd(ctx); toEnd(ctx);
   }
 });
 

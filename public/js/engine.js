@@ -32,6 +32,7 @@
   const HOLD_MS = 25000; // hold the pose, inspect the lineup, accuse someone
   const ALL_ACCUSED_MS = 3000; // once every player has accused someone, a few more seconds then the reveal
   const REVEAL_MS = 20000; // the verdict, then time to argue about it (Continue moves on)
+  const BOARD_MS = 5000; // the crime board (running totals) between cases
   const FRAME_MS = 400; // how often the host relays camera frames
   const MAX_FRAME_CHARS = 40000; // a small lineup frame (a 192x144 WebP is ~4-8k)
   const MAX_SNAP_CHARS = 140000; // the FREEZE photo
@@ -129,7 +130,7 @@
       this.started = false;
       this.loop = null;
       this.game = 0;
-      this.phase = null; // 'intro' | 'dossier' | 'countdown' | 'hold' | 'reveal' | 'results' | null
+      this.phase = null; // 'intro' | 'dossier' | 'countdown' | 'hold' | 'reveal' | 'board' | 'results' | null
       this.phaseEndsAt = 0;
       this.phaseMs = 0;
       this.order = []; // players in this game, P1 first
@@ -499,9 +500,15 @@
       if (this.phase !== 'reveal') return false;
       if (id !== this.hostId && !this.isPlaying(id)) return false;
       this.ready.add(id);
-      if (id === this.hostId || this.allReady()) this.beginCase();
+      if (id === this.hostId || this.allReady()) this.afterReveal();
       else this.broadcastPhase();
       return true;
+    }
+
+    // After a verdict: the crime board, or after the last case straight to the final verdict.
+    afterReveal() {
+      if (this.caseNo >= this.cases) return this.endGame();
+      this.setPhase('board', BOARD_MS);
     }
 
     endGame() {
@@ -525,7 +532,8 @@
       else if (this.phase === 'dossier') this.beginCountdown();
       else if (this.phase === 'countdown') this.beginHold();
       else if (this.phase === 'hold') this.reveal();
-      else if (this.phase === 'reveal') this.beginCase();
+      else if (this.phase === 'reveal') this.afterReveal();
+      else if (this.phase === 'board') this.beginCase();
     }
 
     destroy() {
@@ -563,6 +571,7 @@
       if (this.phase === 'dossier' || this.phase === 'reveal') p.ready = [...this.ready];
       if (this.phase === 'hold') p.accusations = Object.fromEntries(this.accusations);
       if (this.phase === 'reveal' && this.result) p.result = this.result;
+      if (this.phase === 'board' && this.result) p.gained = this.result.points;
       return p;
     }
 
@@ -612,6 +621,7 @@
     HOLD_MS,
     ALL_ACCUSED_MS,
     REVEAL_MS,
+    BOARD_MS,
     FRAME_MS,
     MAX_FRAME_CHARS,
     MAX_SNAP_CHARS,

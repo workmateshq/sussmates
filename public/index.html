@@ -131,7 +131,6 @@
           <div class="exhibit real"><span class="exhibit-tag">The real case</span><p id="verdict-prompt"></p></div>
         </div>
         <div class="verdict-banner" id="verdict-banner"></div>
-        <div class="crimeboard" id="crimeboard"></div>
       </div>
     </section>
 
@@ -146,6 +145,16 @@
         <p class="intro-cta" id="intro-cta"></p>
         <div class="intro-bar" aria-hidden="true"><i id="intro-progress"></i></div>
         <button class="btn ghost" id="intro-skip" hidden>Skip the briefing</button>
+      </div>
+    </div>
+
+    <!-- Between cases: the crime board -->
+    <div class="overlay board-overlay" id="board-overlay">
+      <div class="card board-card">
+        <p class="kicker" id="board-kicker"></p>
+        <p class="big-title">The crime board</p>
+        <div class="crimeboard" id="crimeboard"></div>
+        <p class="hint" id="board-next"></p>
       </div>
     </div>
 
