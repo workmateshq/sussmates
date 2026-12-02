@@ -1,5 +1,5 @@
 /* Sussmates: base styles. A 1940s noir interrogation room: ink blacks, charcoal and slate, newsprint off-white,
-   venetian-blind shadows, film grain and rain on the glass. Crimson red and streetlamp amber, sparingly. */
+   film grain and rain on the glass. Crimson red and streetlamp amber, sparingly. */
 html { zoom: 0.9; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
@@ -41,19 +41,14 @@ body {
 body.in-game { padding-top: 12px; }
 body.in-game header { display: none; }
 
-/* Venetian-blind shadows falling across the room, drifting smoke, rain on the glass and film grain. */
-.blinds {
-  position: fixed; inset: -10%; z-index: -3; pointer-events: none; transform: rotate(-8deg);
-  background: repeating-linear-gradient(180deg, rgba(255, 244, 214, 0.07) 0 26px, rgba(0, 0, 0, 0) 26px 58px);
-  -webkit-mask-image: radial-gradient(ellipse at 70% 30%, #000 0, transparent 70%); mask-image: radial-gradient(ellipse at 70% 30%, #000 0, transparent 70%);
-}
-.blinds::after {
-  content: ''; position: fixed; inset: 0; pointer-events: none;
+/* Drifting smoke, rain on the glass (with a passing searchlight) and film grain. */
+.smoke {
+  position: fixed; inset: 0; z-index: -3; pointer-events: none;
   background: radial-gradient(circle at 20% 70%, rgba(200, 200, 205, 0.07), transparent 40%), radial-gradient(circle at 80% 85%, rgba(200, 200, 205, 0.05), transparent 35%);
   filter: blur(30px); animation: smoke 26s ease-in-out infinite alternate;
 }
 @keyframes smoke { to { transform: translate(6%, -8%) scale(1.15); } }
-.weather { position: fixed; inset: 0; z-index: -2; pointer-events: none; }
+.weather { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -2; pointer-events: none; }
 .grain {
   position: fixed; inset: 0; z-index: 70; pointer-events: none; opacity: 0.07; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -61,16 +56,12 @@ body.in-game header { display: none; }
 }
 @keyframes grain { 33% { transform: translate(-2%, 1%); } 66% { transform: translate(1%, -2%); } }
 body::after { content: ''; position: fixed; inset: 0; z-index: 69; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 50%, rgba(0, 0, 0, 0.6) 100%); }
-@media (prefers-reduced-motion: reduce) { .grain, .blinds::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .grain, .smoke { animation: none; } }
 
 /* ---------- Header ---------- */
 header { text-align: center; margin-bottom: 22px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 #logo { line-height: 1; }
-.logo-word {
-  font-family: var(--display); font-weight: 700; font-size: clamp(56px, 11vw, 96px); letter-spacing: 0.04em; text-transform: uppercase; color: var(--paper);
-  text-shadow: 0 4px 0 #000, 0 0 40px rgba(227, 176, 75, 0.18);
-}
-.logo-word span { color: var(--red); }
+.logo-img { display: block; width: min(440px, 84vw); height: auto; filter: drop-shadow(0 4px 0 #000); }
 .subtitle { font-family: var(--type); font-size: 17px; color: var(--muted); }
 
 /* ---------- Panels and buttons ---------- */

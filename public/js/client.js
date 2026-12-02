@@ -990,31 +990,127 @@
   });
   applyBw();
 
-  // Rain running down the window.
+  // Rain outside the window: three layers of depth (far drops faint and slow, near ones long and quick), a gusting
+  // wind, splashes at the bottom and a grain over it all. Every so often a blurry searchlight sweeps across.
   (function weather() {
     const c = $('weather');
     const ctx = c.getContext('2d');
     if (reduceMotion()) return;
-    const drops = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), v: 0.004 + Math.random() * 0.01, l: 10 + Math.random() * 26 }));
+    const LAYERS = [
+      { n: 160, speed: [9, 13], len: [8, 14], width: 0.6, alpha: 0.10 },
+      { n: 110, speed: [15, 21], len: [16, 26], width: 1, alpha: 0.16 },
+      { n: 45, speed: [24, 32], len: [30, 46], width: 1.4, alpha: 0.22 },
+    ];
+    const rand = (a, b) => a + Math.random() * (b - a);
+    let W = 0;
+    let H = 0;
+    const drops = [];
+    const splashes = [];
+    function size() {
+      const z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+      W = Math.round(innerWidth / z);
+      H = Math.round(innerHeight / z);
+      c.width = W;
+      c.height = H;
+    }
+    function drop(layer, anywhere) {
+      return { layer, x: rand(-0.1, 1.1) * W, y: anywhere ? rand(0, H) : rand(-H * 0.3, -10), v: rand(...layer.speed), l: rand(...layer.len) };
+    }
+    size();
+    LAYERS.forEach((L) => { for (let i = 0; i < L.n; i++) drops.push(drop(L, true)); });
+    // A small grain tile, regenerated a few times a second, stamped over the rain.
+    const grain = document.createElement('canvas');
+    grain.width = grain.height = 128;
+    const gctx = grain.getContext('2d');
+    const gdata = gctx.createImageData(128, 128);
+    function regrain() {
+      const d = gdata.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const v = Math.random() * 255;
+        d[i] = d[i + 1] = d[i + 2] = v;
+        d[i + 3] = Math.random() < 0.5 ? 18 : 0;
+      }
+      gctx.putImageData(gdata, 0, 0);
+    }
+    let wind = 0;
+    let windTarget = -0.18;
+    let light = null; // the searchlight sweeping across
+    let nextLight = performance.now() + rand(3000, 7000);
     let last = 0;
-    (function frame(t) {
-      requestAnimationFrame(frame);
+    let frame = 0;
+    window.addEventListener('resize', size);
+    (function tick(t) {
+      requestAnimationFrame(tick);
       if (t - last < 33) return;
+      const dt = Math.min(3, (t - last) / 33);
       last = t;
-      if (c.width !== innerWidth || c.height !== innerHeight) { c.width = innerWidth; c.height = innerHeight; }
-      ctx.clearRect(0, 0, c.width, c.height);
-      ctx.strokeStyle = 'rgba(200, 210, 220, 0.10)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      drops.forEach((d) => {
-        d.y += d.v;
-        if (d.y > 1.05) { d.y = -0.05; d.x = Math.random(); }
-        const x = d.x * c.width;
-        const y = d.y * c.height;
-        ctx.moveTo(x, y);
-        ctx.lineTo(x - d.l * 0.12, y + d.l);
+      frame += 1;
+      ctx.clearRect(0, 0, W, H);
+      // The searchlight: a big soft beam of streetlamp gold, crossing over a few seconds.
+      if (!light && t > nextLight) {
+        const ltr = Math.random() < 0.5;
+        light = { start: t, dur: rand(5000, 8000), from: ltr ? -0.3 : 1.3, to: ltr ? 1.3 : -0.3, y: rand(0.15, 0.6), r: rand(0.28, 0.42), tilt: rand(-0.4, 0.4) };
+      }
+      if (light) {
+        const k = (t - light.start) / light.dur;
+        if (k >= 1) { light = null; nextLight = t + rand(9000, 18000); } else {
+          const ease = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+          const x = (light.from + (light.to - light.from) * ease) * W;
+          const y = light.y * H;
+          const r = light.r * Math.max(W, H);
+          const fade = Math.sin(Math.PI * k);
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(light.tilt);
+          ctx.scale(1, 0.55);
+          const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+          g.addColorStop(0, `rgba(255, 236, 190, ${0.38 * fade})`);
+          g.addColorStop(0.3, `rgba(255, 226, 170, ${0.17 * fade})`);
+          g.addColorStop(1, 'rgba(255, 220, 160, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+      // Gusts: the wind drifts towards a new slant now and then.
+      if (Math.random() < 0.004) windTarget = rand(-0.35, 0.05);
+      wind += (windTarget - wind) * 0.02;
+      ctx.lineCap = 'round';
+      LAYERS.forEach((L) => {
+        ctx.strokeStyle = `rgba(205, 214, 224, ${L.alpha})`;
+        ctx.lineWidth = L.width;
+        ctx.beginPath();
+        drops.forEach((d) => {
+          if (d.layer !== L) return;
+          d.y += d.v * dt;
+          d.x += d.v * wind * dt;
+          if (d.y > H) {
+            if (L === LAYERS[2] && Math.random() < 0.5) splashes.push({ x: d.x, y: H - rand(2, 30), age: 0 });
+            Object.assign(d, drop(L, false));
+          }
+          ctx.moveTo(d.x, d.y);
+          ctx.lineTo(d.x - d.l * wind, d.y - d.l);
+        });
+        ctx.stroke();
       });
-      ctx.stroke();
+      // Splashes: tiny arcs that open and fade.
+      ctx.strokeStyle = 'rgba(205, 214, 224, 0.18)';
+      ctx.lineWidth = 1;
+      for (let i = splashes.length - 1; i >= 0; i--) {
+        const sp = splashes[i];
+        sp.age += dt;
+        if (sp.age > 8) { splashes.splice(i, 1); continue; }
+        ctx.globalAlpha = 1 - sp.age / 8;
+        ctx.beginPath();
+        ctx.ellipse(sp.x, sp.y, 2 + sp.age * 1.4, 1 + sp.age * 0.4, 0, Math.PI, 0);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      if (frame % 4 === 1) regrain();
+      ctx.fillStyle = ctx.createPattern(grain, 'repeat');
+      ctx.fillRect(0, 0, W, H);
     })(0);
   })();
 
