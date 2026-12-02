@@ -1,7 +1,7 @@
 {
-  "name": "pickymates",
+  "name": "sussmates",
   "version": "1.0.0",
-  "description": "Party game for 1-8 mates: drag your face from Hard no to Hard yes, snap a webcam mugshot at the buzzer, and split the room. Peer-to-peer, runs on GitHub Pages",
+  "description": "Webcam social-deduction party game for 3-12 mates in a 1940s noir interrogation room: hold the pose on camera, find the Mole. Peer-to-peer, runs on GitHub Pages",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

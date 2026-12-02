@@ -1,7 +1,7 @@
-// Pickymates sound: every effect is synthesised with the Web Audio API, plus the recordings: the host's voiceovers
-// (intro, round outcomes, winners) and the podium golf clap. One mute toggle, remembered on this device.
+// Sussmates sound: noir effects synthesised with the Web Audio API (typewriter keys, flashbulb and shutter, rubber
+// stamps, a brassy sting) plus the podium golf clap recording. One mute toggle, remembered on this device.
 (function (root) {
-  const MUTE_KEY = 'pickymates-muted';
+  const MUTE_KEY = 'sussmates-muted';
   let ac = null;
   let out = null;
   let muted = false;
@@ -64,100 +64,75 @@
   }
 
   const sfx = {
-    hover() { tone(ac.currentTime, 'sine', 1900, 1600, 0.035, 0.05, 0.002); },
-    click() {
+    hover() { tone(ac.currentTime, 'sine', 1700, 1500, 0.03, 0.04, 0.002); },
+    // A typewriter key: a sharp clack with a little body (bell: the carriage return's ding).
+    key(bell = false) {
       const t = ac.currentTime;
-      tone(t, 'triangle', 520, 880, 0.07, 0.18, 0.002);
-      noise(t, 0.02, 'highpass', 3000, 0.06, 0.7);
+      noise(t, 0.025, 'bandpass', 2600 + Math.random() * 900, 0.32, 1.4);
+      tone(t, 'square', 180, 120, 0.02, 0.06, 0.001);
+      if (bell) tone(t + 0.03, 'sine', 2637, 2637, 0.5, 0.06, 0.002);
     },
-    // Countdown: a short 800 Hz blip; the last three (3-2-1) step up in pitch.
+    click() { sfx.key(); },
+    // A few keys in a burst (a line being typed).
+    typing(n = 6) {
+      for (let i = 0; i < n; i++) setTimeout(() => { if (ready()) sfx.key(); }, i * (55 + Math.random() * 45));
+    },
+    // The countdown: a deep wooden knock; the last one higher.
     tick(n) {
       const t = ac.currentTime;
-      const f = n && n <= 3 ? 800 * 2 ** ((4 - n) * 2 / 12) : 800;
-      tone(t, 'sine', f, f, 0.06, n && n <= 3 ? 0.22 : 0.12, 0.002);
+      tone(t, 'sine', n === 1 ? 520 : 330, n === 1 ? 480 : 300, 0.12, 0.28, 0.002);
+      noise(t, 0.03, 'lowpass', 900, 0.25, 1);
     },
-    // The prompt arrives: a quick rising whoop.
-    whoop() { tone(ac.currentTime, 'sine', 420, 1500, 0.32, 0.14, 0.02); },
-    // Your marker moves: a tiny tick (rate-limited by the caller).
-    nudge() { tone(ac.currentTime, 'triangle', 1200, 1100, 0.025, 0.05, 0.001); },
-    // Camera shutter: a filtered noise burst and a crisp mechanical click.
+    // FREEZE: a flashbulb (a whine and a pop) and the camera shutter.
     shutter() {
       const t = ac.currentTime;
-      noise(t, 0.09, 'bandpass', 2400, 0.4, 0.9);
-      tone(t, 'square', 2200, 1400, 0.012, 0.12, 0.001);
-      tone(t + 0.07, 'square', 1800, 1200, 0.012, 0.1, 0.001);
-      noise(t + 0.07, 0.03, 'highpass', 5000, 0.18, 0.7);
+      tone(t, 'sine', 1800, 5200, 0.08, 0.05, 0.004);
+      noise(t + 0.06, 0.12, 'highpass', 3000, 0.4, 0.6);
+      noise(t + 0.06, 0.09, 'bandpass', 2400, 0.4, 0.9);
+      tone(t + 0.06, 'square', 2200, 1400, 0.012, 0.12, 0.001);
+      tone(t + 0.13, 'square', 1800, 1200, 0.012, 0.1, 0.001);
     },
-    // A face lands on the scale: a plop that boings up.
-    plop(i = 0) {
+    // A heavy rubber stamp on paper.
+    stamp() {
       const t = ac.currentTime;
-      const base = 220 * 2 ** ((i % 5) / 12);
-      tone(t, 'sine', base * 2, base, 0.09, 0.22, 0.003);
-      tone(t + 0.06, 'triangle', base, base * 1.8, 0.14, 0.12, 0.004);
+      tone(t, 'sine', 110, 45, 0.25, 0.7, 0.002);
+      noise(t, 0.07, 'lowpass', 1100, 0.45, 0.8);
+      noise(t + 0.01, 0.035, 'highpass', 3800, 0.16, 0.7);
     },
-    // The room average slides in.
-    slide() { tone(ac.currentTime, 'sine', 300, 900, 0.45, 0.08, 0.05); },
-    // Majority: a bright two-note chime.
-    majority() {
+    // Opening the manila folder: a papery swish.
+    folder() {
       const t = ac.currentTime;
-      [659.25, 987.77].forEach((f, i) => tone(t + i * 0.1, 'triangle', f, f, 0.35, 0.16, 0.01));
+      noise(t, 0.22, 'bandpass', 1600, 0.16, 0.6);
+      noise(t + 0.05, 0.18, 'highpass', 4200, 0.06, 0.5);
     },
-    // 50/50 Split Jackpot: an upbeat major arpeggio, up and sparkling.
-    jackpot() {
-      const t = ac.currentTime;
-      [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568].forEach((f, i) => tone(t + i * 0.07, 'triangle', f, f, 0.3, 0.14, 0.006));
-      [2093, 2637, 3136].forEach((f, i) => tone(t + 0.45 + i * 0.06, 'sine', f, f, 0.5, 0.06, 0.01));
-    },
-    // Lone Wolf: a record scratch, then a sad trombone pitch-drop.
-    loneWolf() {
-      const t = ac.currentTime;
-      noise(t, 0.18, 'bandpass', 1200, 0.35, 3);
-      tone(t, 'sawtooth', 900, 250, 0.16, 0.08, 0.005);
-      [[392, 370], [370, 349], [349, 330], [330, 233]].forEach(([a, b], i) => {
-        const at = t + 0.35 + i * 0.38;
-        const o = tone(at, 'sawtooth', a, b, i === 3 ? 0.9 : 0.32, 0.09, 0.03);
-        if (i === 3) {
-          const lfo = ac.createOscillator();
-          const depth = ac.createGain();
-          lfo.frequency.value = 6;
-          depth.gain.value = 8;
-          lfo.connect(depth).connect(o.frequency);
-          lfo.start(at + 0.2);
-          lfo.stop(at + 1);
-        }
+    // The reveal: a low, smoky muted-brass minor chord.
+    sting() {
+      const t = ac.currentTime + 0.02;
+      [[110, 0.09], [130.81, 0.07], [164.81, 0.06], [196, 0.05]].forEach(([f, p], i) => {
+        const o = ac.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.value = f;
+        const lp = ac.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(400, t);
+        lp.frequency.linearRampToValueAtTime(1300, t + 0.4);
+        lp.frequency.linearRampToValueAtTime(500, t + 1.8);
+        o.connect(lp).connect(env(t + i * 0.03, p, 0.06, 1.9));
+        o.start(t);
+        o.stop(t + 2.2);
       });
     },
-    // Nobody picked a side: a slow, sad trombone "wah wah wah waaah".
-    loser() {
+    // Busted: two short police-siren swoops.
+    busted() {
       const t = ac.currentTime;
-      [[311, 294], [294, 277], [277, 262], [262, 196]].forEach(([a, b], i) => {
-        const at = t + i * 0.5;
-        const long = i === 3;
-        const o = tone(at, 'sawtooth', a, b, long ? 1.3 : 0.42, 0.1, 0.04);
-        const f = ac.createBiquadFilter();
-        f.type = 'lowpass';
-        f.frequency.value = 1400;
-        o.disconnect();
-        o.connect(f).connect(env(at, 0.1, 0.04, long ? 1.3 : 0.42));
-        if (long) {
-          const lfo = ac.createOscillator();
-          const depth = ac.createGain();
-          lfo.frequency.value = 5.5;
-          depth.gain.value = 7;
-          lfo.connect(depth).connect(o.frequency);
-          lfo.start(at + 0.25);
-          lfo.stop(at + 1.4);
-        }
-      });
+      [0, 0.45].forEach((d) => tone(t + d, 'triangle', 700, 1050, 0.4, 0.07, 0.03));
     },
-    // Dead-Centre Tax: a low comedic bonk.
-    bonk() {
+    // The Mole got away: a sly walking-bass slide down.
+    escaped() {
       const t = ac.currentTime;
-      tone(t, 'sine', 180, 60, 0.28, 0.5, 0.002);
-      noise(t, 0.05, 'lowpass', 600, 0.3, 1);
+      [[196, 0], [174.61, 0.16], [155.56, 0.32], [130.81, 0.5]].forEach(([f, d]) => tone(t + d, 'triangle', f, f * 0.98, 0.18, 0.2, 0.01));
     },
-    // Points pop up over a face.
-    points() { tone(ac.currentTime, 'sine', 880, 1320, 0.08, 0.1, 0.003); },
+    points() { tone(ac.currentTime, 'sine', 880, 1320, 0.08, 0.08, 0.003); },
   };
 
   // Recorded sounds (sound/*.mp3).
@@ -191,7 +166,7 @@
       if (!ready() || !sfx[name]) return;
       try { sfx[name](...args); } catch (err) { console.warn('Sound failed', name, err); }
     },
-    preload(names = []) { ['golf-clap', 'intro-vo', 'intro-divide-vo', ...names].forEach(load); },
+    preload(names = []) { ['golf-clap', ...names].forEach(load); },
     // A voiceover from `offset` seconds in (late joiners pick it up mid-way). Returns stop(); the sound toggle
     // mutes it like everything else.
     voice(name, offset = 0) {
@@ -258,5 +233,5 @@
     wake: ctx,
   };
 
-  root.PickymatesAudio = Audio;
+  root.SussmatesAudio = Audio;
 })(window);

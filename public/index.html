@@ -3,33 +3,37 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pickymates</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%9A%96%EF%B8%8F%3C/text%3E%3C/svg%3E">
+  <title>Sussmates</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%95%B5%EF%B8%8F%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Bungee&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Special+Elite&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/base.css?v=__BUILD__">
   <link rel="stylesheet" href="css/lobby.css?v=__BUILD__">
-  <link rel="stylesheet" href="css/scale.css?v=__BUILD__">
+  <link rel="stylesheet" href="css/case.css?v=__BUILD__">
   <link rel="stylesheet" href="css/overlays.css?v=__BUILD__">
 </head>
 <body>
+  <div class="blinds" aria-hidden="true"></div>
+  <canvas class="weather" id="weather" aria-hidden="true"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+
   <header>
-    <h1 id="logo"><img class="logo-img" src="img/logo.svg" alt="Pickymates" width="322" height="95"></h1>
-    <p class="subtitle">Hard no or hard yes? Pick a side, pull a face, split the room.</p>
+    <h1 id="logo"><span class="logo-word">Suss<span>mates</span></span></h1>
+    <p class="subtitle">Hold the pose. Keep your story straight. Find the Mole.</p>
   </header>
 
   <div class="overlay" id="name-overlay">
     <form class="card name-card" id="name-form">
-      <p class="kicker" id="name-kicker">Welcome to Pickymates</p>
+      <p class="kicker" id="name-kicker">Welcome to the precinct</p>
       <p class="big-title">Your name</p>
-      <input type="text" id="name-modal-input" maxlength="16" placeholder="Ned Kelly" autocomplete="nickname" autocapitalize="words" spellcheck="false" aria-label="Your name">
-        <div class="cam-check">
+      <input type="text" id="name-modal-input" maxlength="16" placeholder="Sam Spade" autocomplete="nickname" autocapitalize="words" spellcheck="false" aria-label="Your name">
+      <div class="cam-check">
         <div class="cam-face" id="cam-face"><canvas id="lobby-cam" width="160" height="160" aria-hidden="true"></canvas><span class="cam-fallback" id="cam-fallback"></span></div>
         <div class="cam-copy">
           <p class="cam-title">Your mugshot</p>
-          <p class="cam-status" id="cam-status">Your camera snaps your reaction at the buzzer each round. Only that one photo is shared.</p>
-          <button class="btn small yellow" id="cam-btn" type="button">Turn camera on</button>
+          <p class="cam-status" id="cam-status"></p>
+          <button class="btn small amber" id="cam-btn" type="button">Turn camera on</button>
         </div>
       </div>
       <button class="btn" type="submit" id="name-submit">Let's go</button>
@@ -41,34 +45,36 @@
     <p class="crowd" id="crowd-line" hidden></p>
 
     <div id="setup-view">
-      <button class="btn" id="create-btn">Create room</button>
+      <button class="btn" id="create-btn">Open a case</button>
       <div class="or">or</div>
       <input type="text" id="room-input" maxlength="4" placeholder="CODE" autocomplete="off" aria-label="Room code">
-      <button class="btn yellow" id="join-btn">Join room</button>
+      <button class="btn amber" id="join-btn">Join the precinct</button>
     </div>
 
     <p class="hint" id="connecting-hint" style="display:none;">Connecting...</p>
 
     <div id="room-view" style="display:none;">
-      <p class="rules-line">Pick a game style</p>
-      <div class="modes">
-        <button class="btn mode-btn" id="start-btn" type="button"><b>Pick a side</b><small id="start-pick-note">React hard yes or hard no to cheeky statements. 1 to 8 players.</small></button>
-        <button class="btn yellow mode-btn" id="start-split-btn" type="button"><b>Divide the room</b><small id="start-split-note">Fill in the blanks and write your own dilemmas. 3 to 8 players.</small></button>
+      <p class="rules-line">3 to 12 players, cameras on. Everyone gets a secret case file. One of you is the <b>Mole</b> with a fake one. Do the gesture on <b>FREEZE</b>, hold the pose, and accuse the rat.</p>
+      <div class="deck" id="deck">
+        <p class="deck-title">The case deck</p>
+        <label>Cases <select id="deck-cases"><option>5</option><option selected>6</option><option>7</option><option>8</option></select></label>
+        <label>Pack <select id="deck-pack"></select></label>
+        <label>Gestures <select id="deck-action"></select></label>
       </div>
-      <button class="btn yellow" id="rejoin-btn" style="display:none;">Back to the game</button>
+      <button class="btn" id="start-btn">Start the interrogation</button>
+      <button class="btn amber" id="rejoin-btn" style="display:none;">Back to the case</button>
       <p class="wait-msg" id="wait-msg"></p>
-      <button class="btn ghost link-only" id="home-btn">Create or join a new room</button>
+      <button class="btn ghost link-only" id="home-btn">Open or join another case</button>
       <p class="hint" id="reconnect-hint" style="display:none;"></p>
-      <!-- Room code details are hidden for link rooms like /pickymates/mate -->
       <div class="room-details">
-        <div class="room-label">Room code</div>
+        <div class="room-label">Case number</div>
         <div class="room-display" id="room-code-txt">----</div>
         <div class="share">
           <input type="text" id="share-link" readonly aria-label="Invite link">
-          <button class="btn yellow small" id="copy-btn">Copy link</button>
+          <button class="btn amber small" id="copy-btn">Copy link</button>
         </div>
-        <p class="hint">Send this link to your mates. They join straight away, no code needed. Anyone after the first 8 joins the crowd and watches.</p>
-        <button class="btn ghost" id="leave-btn">Leave room</button>
+        <p class="hint">Send this link to your mates. They join straight away. Anyone after the first 12 watches from the gallery.</p>
+        <button class="btn ghost" id="leave-btn">Leave the precinct</button>
       </div>
     </div>
 
@@ -81,104 +87,84 @@
       <button type="button" class="icon-btn" id="game-home" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h5v-6h3v6h5V9.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <div class="hud-centre" id="chips"></div>
       <div class="hud-right">
+        <button type="button" class="icon-btn" id="bw-toggle" aria-pressed="true" aria-label="Black and white" title="Black and white on/off"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
         <button type="button" class="icon-btn" id="cam-toggle" aria-pressed="false" aria-label="Camera" title="Camera on/off">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6" fill="none" stroke="currentColor" stroke-width="2"/><path class="off-slash" d="M3 3l18 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
         </button>
-        <button type="button" class="icon-btn" id="sfx-toggle" aria-pressed="true" aria-label="Sound effects and voice" title="Sound effects on/off">
+        <button type="button" class="icon-btn" id="sfx-toggle" aria-pressed="true" aria-label="Sound effects" title="Sound effects on/off">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="on-waves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="off-slash" d="M3 3l18 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
         </button>
       </div>
     </div>
 
-    <!-- A round: the statement, the scale, and everyone's faces on it at the reveal -->
-    <section class="stage" id="stage" hidden>
-      <div class="stage-head">
-        <p class="stage-round" id="stage-round"></p>
-        <p class="stage-phase" id="stage-phase"></p>
-        <div class="stage-right">
+    <!-- A case: the gesture, your dossier, the lineup -->
+    <section class="case" id="case-view" hidden>
+      <div class="case-head">
+        <p class="case-no" id="case-no"></p>
+        <p class="case-phase" id="case-phase"></p>
+        <div class="case-right">
           <div class="clock" id="clock" aria-hidden="true"></div>
-          <!-- Discussion time: the host's countdown is a button to move on -->
           <button class="continue-btn" id="next-btn" type="button" hidden><span id="next-label">Continue</span> <b id="next-secs"></b></button>
         </div>
       </div>
-      <div class="statement" id="statement">
-        <p class="statement-by" id="statement-by" hidden></p>
-        <p id="statement-text"></p>
-        <p class="statement-ask" id="statement-ask" hidden></p>
+
+      <div class="brief">
+        <div class="action-card" id="action-card">
+          <span class="action-icon" id="action-icon" aria-hidden="true"></span>
+          <span class="action-copy"><b id="action-name"></b><small id="action-help"></small></span>
+        </div>
+        <!-- Your secret file: sealed until you press and hold (safe when screen-sharing) -->
+        <button type="button" class="dossier sealed" id="dossier" aria-label="Your case file: press and hold to read it">
+          <span class="dossier-tab">Case file</span>
+          <span class="dossier-stamp" id="dossier-stamp">TOP SECRET</span>
+          <span class="dossier-body">
+            <span class="dossier-role" id="dossier-role"></span>
+            <span class="dossier-text" id="dossier-text"></span>
+            <span class="dossier-note" id="dossier-note"></span>
+          </span>
+          <span class="dossier-seal" id="dossier-seal">Press and hold to unseal</span>
+        </button>
       </div>
 
-      <!-- Divide the room: fill in your dilemma's blank -->
-      <div class="write-box" id="write-box" hidden>
-        <input type="text" id="write-input" maxlength="70" autocomplete="off" spellcheck="true" placeholder="Fill in the blank..." aria-label="Fill in the blank">
-        <div class="write-actions">
-          <button class="btn ghost small" id="write-idea" type="button">Need an idea?</button>
-          <button class="btn small" id="write-done" type="button">Done</button>
-        </div>
-      </div>
+      <div class="lineup" id="lineup"></div>
+      <p class="case-help" id="case-help"></p>
+      <button class="btn small" id="ready-btn" type="button" hidden>Got it. Ready.</button>
 
-      <div class="scale" id="scale-box">
-        <div class="lane" id="lane">
-          <div class="faces" id="faces"></div>
-          <div class="avg-mark" id="avg" hidden><span class="avg-label">Room average <b id="avg-num"></b></span></div>
+      <div class="verdict" id="verdict" hidden>
+        <div class="evidence">
+          <div class="exhibit real"><span class="exhibit-tag">The real case</span><p id="verdict-prompt"></p></div>
+          <div class="exhibit decoy"><span class="exhibit-tag">The Mole's cover story</span><p id="verdict-decoy"></p></div>
         </div>
-        <div class="track" id="scale" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"
-          aria-valuetext="Not placed yet" aria-label="Your position, from Hard no (0) to Hard yes (100)" aria-disabled="true">
-          <span class="zone zone-no" aria-hidden="true"></span>
-          <span class="zone zone-fence" aria-hidden="true"><b>FENCE</b></span>
-          <span class="zone zone-yes" aria-hidden="true"></span>
-          <span class="ticks" aria-hidden="true"><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i></span>
-        </div>
-        <div class="scale-ends" aria-hidden="true">
-          <span class="end-no"><span id="end-no-word">HARD NO</span> <small>0</small></span>
-          <span class="end-yes"><small>100</small> <span id="end-yes-word">HARD YES</span></span>
-        </div>
+        <div class="verdict-banner" id="verdict-banner"></div>
+        <div class="crimeboard" id="crimeboard"></div>
       </div>
-
-      <p class="stage-help" id="stage-help"></p>
-      <div class="placed" id="placed"></div>
-      <div class="banner" id="banner" hidden></div>
     </section>
 
+    <div class="countdown" id="countdown" aria-hidden="true"><span id="countdown-num"></span></div>
     <div class="flash" id="flash" aria-hidden="true"></div>
-
-    <div class="overlay spotlight" id="spotlight" aria-hidden="true">
-      <div class="spot-card">
-        <p class="spot-kicker">Lone Wolf</p>
-        <div class="spot-face" id="spot-face"></div>
-        <p class="spot-name" id="spot-name"></p>
-        <p class="spot-points">+300 for standing alone</p>
-      </div>
-    </div>
 
     <div class="overlay intro-overlay" id="intro-overlay">
       <div class="card intro-card">
-        <p class="kicker" id="intro-kicker">How to play</p>
-        <p class="big-title">Pickymates</p>
+        <p class="kicker">Briefing</p>
+        <p class="big-title">Sussmates</p>
         <ul class="intro-rules" id="intro-rules"></ul>
         <p class="intro-cta" id="intro-cta"></p>
         <div class="intro-bar" aria-hidden="true"><i id="intro-progress"></i></div>
-        <button class="btn ghost" id="intro-skip" hidden>Skip intro</button>
-      </div>
-    </div>
-
-    <div class="overlay" id="standings-overlay">
-      <div class="card">
-        <p class="kicker" id="standings-kicker">Leaderboard</p>
-        <p class="big-title" id="standings-title">Leaderboard</p>
-        <div class="standings" id="standings-table"></div>
-        <p class="hint" id="standings-next"></p>
+        <button class="btn ghost" id="intro-skip" hidden>Skip the briefing</button>
       </div>
     </div>
 
     <div class="overlay" id="results-overlay">
-      <div class="card">
-        <p class="kicker">Results</p>
+      <div class="card results-card">
+        <span class="case-closed" aria-hidden="true">Case closed</span>
+        <p class="kicker">Final verdict</p>
         <p class="big-title" id="results-title"></p>
         <div class="podium" id="podium"></div>
+        <div class="awards" id="awards"></div>
         <div class="results-actions">
-          <button class="btn" id="again-btn">Play again</button>
+          <button class="btn" id="again-btn">Reopen the case</button>
           <p class="wait-msg" id="results-wait"></p>
-          <button class="btn ghost" id="exit-btn">Back to lobby</button>
+          <button class="btn ghost" id="exit-btn">Back to the lobby</button>
         </div>
       </div>
     </div>
@@ -190,9 +176,7 @@
 
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="js/config.js?v=__BUILD__"></script>
-  <script src="js/statements.js?v=__BUILD__"></script>
-  <script src="js/scoring.js?v=__BUILD__"></script>
-  <script src="js/dilemmas.js?v=__BUILD__"></script>
+  <script src="js/cases.js?v=__BUILD__"></script>
   <script src="js/engine.js?v=__BUILD__"></script>
   <script src="js/net.js?v=__BUILD__"></script>
   <script src="js/camera.js?v=__BUILD__"></script>

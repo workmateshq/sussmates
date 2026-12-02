@@ -1,15 +1,15 @@
-// Peer-to-peer networking for Pickymates. No game server is needed:
+// Peer-to-peer networking for Sussmates. No game server is needed:
 // - The host's browser runs the authoritative GameRoom from engine.js and registers the PeerJS
-//   id `pickymates-v1-<ROOMCODE>`, so the 4-letter room code is all mates need to connect.
+//   id `sussmates-v1-<ROOMCODE>`, so the 4-letter room code is all mates need to connect.
 // - Joiners open a WebRTC data channel to the host and only send input; the host streams state back.
-// - Link rooms (e.g. /pickymates/mate): the first visitor hosts, later visitors join. If the host leaves,
+// - Link rooms (e.g. /sussmates/mate): the first visitor hosts, later visitors join. If the host leaves,
 //   the remaining players hand hosting to the next player, so the room lives while anyone is in it.
 // - Clock sync: every turn is scheduled in the host's clock, so joiners keep estimating the offset
 //   between their clock and the host's (NTP-style pings, keeping the lowest round trip). net.hostNow()
 //   is the host's clock as seen from this browser.
 // The API mirrors the Socket.IO calls client.js used: net.on(event, fn) and net.emit(event, ...args, ack).
 (function () {
-  const PEER_PREFIX = 'pickymates-v1-';
+  const PEER_PREFIX = 'sussmates-v1-';
   const CONNECT_TIMEOUT_MS = 12000;
   // Once the matchmaking server's answered, how long to wait for the room's host before moving on.
   const HOST_TIMEOUT_MS = 12000;
@@ -45,7 +45,7 @@
     if (iceServersPromise) return iceServersPromise;
     iceServersPromise = (async () => {
       const stun = STUN;
-      const url = (window.PICKYMATES_CONFIG || {}).turnCredentialsUrl;
+      const url = (window.SUSSMATES_CONFIG || {}).turnCredentialsUrl;
       if (!url) return stun;
       try {
         const controller = new AbortController();
@@ -75,7 +75,7 @@
     const upper = String(name || '').trim().toUpperCase();
     return ROOM_NAME_RE.test(upper) ? upper : null;
   }
-  const { GameRoom, generateRoomCode } = window.PickymatesEngine;
+  const { GameRoom, generateRoomCode } = window.SussmatesEngine;
 
   // Browsers throttle timers in background tabs to ~1/s; a worker timer keeps the host's game loop at full speed.
   function createTicker() {
@@ -100,7 +100,7 @@
 
   // PeerJS's JSON channel refuses messages over ~16 KB, and the reveal (and each submit) carries headshots, so big
   // messages travel in pieces and are put back together on arrival.
-  const CHUNK_CHARS = 5000;
+  const CHUNK_CHARS = 12000; // under PeerJS's ~16 KB JSON message limit
   let chunkSeq = 0;
   function sendMsg(conn, msg) {
     const text = JSON.stringify(msg);
@@ -520,5 +520,5 @@
 
   getIceServers().then((servers) => { iceServers = servers; });
 
-  window.PickymatesNet = { createNet, normaliseRoomName, localNow };
+  window.SussmatesNet = { createNet, normaliseRoomName, localNow };
 })();

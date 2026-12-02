@@ -1,4 +1,5 @@
-// Pickymates camera: your live face in your token, and a headshot snapped at the buzzer.
+// Sussmates camera: you, cut out of your background, framed from the waist up (so raised hands and fingers stay in
+// shot) for the lineup: small frames a few times a second, a sharper photo at FREEZE, and a smooth local preview.
 // The framing and background removal come from Photomates: MediaPipe's FaceDetector keeps your head in the middle of
 // the picture, and its SelfieSegmenter cuts you out of the background (soft, feathered edges). If the models can't
 // load, you still get a plain, centred picture; with no camera (or it's blocked) there's no picture at all and the
@@ -14,6 +15,7 @@
   const KEEP_FROM = 0.5;
   const KEEP_FULL = 0.8;
   const FEATHER_PX = 2.2;
+  const LINE_W = PROC_H * 4 / 3; // the lineup frame: the full height, 4:3
 
   const cam = {
     stream: null,
@@ -27,7 +29,9 @@
     work: Object.assign(document.createElement('canvas'), { width: 256, height: 256 }),
     alphaData: null,
     crop: { x: PROC_W / 2 - PROC_H / 2, y: 0, s: PROC_H }, // the square around your head, smoothed
+    lineX: (PROC_W - LINE_W) / 2, // the lineup's 4:3 window, following your face sideways
     face: null,
+    presence: 1, // the share of the picture that's you (0: nobody in shot)
     frame: 0,
     lastTs: 0,
     lastProc: 0,
@@ -87,6 +91,9 @@
     // Stay inside the picture, so shoulders run to the bottom edge instead of stopping short.
     target.x = Math.max(0, Math.min(PROC_W - target.s, target.x));
     target.y = Math.max(0, Math.min(PROC_H - target.s, target.y));
+    const centre = f ? f.originX + f.width / 2 : PROC_W / 2;
+    const lx = Math.max(0, Math.min(PROC_W - LINE_W, centre - LINE_W / 2));
+    cam.lineX += (lx - cam.lineX) * 0.12;
     const c = cam.crop;
     const k = 0.15;
     c.s += (target.s - c.s) * k;
@@ -111,10 +118,13 @@
         cam.alphaData = alphaCtx.createImageData(m.width, m.height);
       }
       const d = cam.alphaData.data;
+      let kept = 0;
       for (let i = 0, j = 0; i < conf.length; i++, j += 4) {
         d[j] = d[j + 1] = d[j + 2] = 255;
         d[j + 3] = Math.max(0, Math.min(1, (conf[i] - KEEP_FROM) / (KEEP_FULL - KEEP_FROM))) * 255;
+        if (conf[i] > KEEP_FROM) kept += 1;
       }
+      cam.presence = kept / conf.length;
       alphaCtx.putImageData(cam.alphaData, 0, 0);
       softCtx.clearRect(0, 0, cam.soft.width, cam.soft.height);
       softCtx.filter = `blur(${FEATHER_PX}px)`;
@@ -150,6 +160,34 @@
     }
     ctx.drawImage(cam.small, x, y, s, s, 0, 0, size, size);
     ctx.restore();
+  }
+
+  // The lineup: the 4:3 window around you, mirrored, cut out when it can be.
+  function renderLineup(ctx, w, h) {
+    const x = cam.lineX;
+    ctx.save();
+    ctx.clearRect(0, 0, w, h);
+    ctx.translate(w, 0);
+    ctx.scale(-1, 1);
+    // Nobody found in shot: show the plain picture rather than an empty frame.
+    if (cam.status === 'live' && cam.alphaData && cam.presence > 0.03) {
+      const k = cam.soft.width / PROC_W;
+      ctx.drawImage(cam.soft, x * k, 0, LINE_W * k, PROC_H * k, 0, 0, w, h);
+      ctx.globalCompositeOperation = 'source-in';
+    }
+    ctx.drawImage(cam.small, x, 0, LINE_W, PROC_H, 0, 0, w, h);
+    ctx.restore();
+  }
+  function encode(canvas, max) {
+    for (const q of [0.6, 0.45, 0.32]) {
+      const data = canvas.toDataURL('image/webp', q);
+      if (data.startsWith('data:image/webp') && data.length < max) return data;
+    }
+    // No WebP encoder (Safari): PNG keeps the cut-out transparent; JPEG (on black) if that's too big.
+    const png = canvas.toDataURL('image/png');
+    if (png.length < max) return png;
+    const jpeg = canvas.toDataURL('image/jpeg', 0.6);
+    return jpeg.length < max ? jpeg : null;
   }
 
   const Camera = {
@@ -195,6 +233,23 @@
       return true;
     },
 
+    // Your live lineup picture into a canvas (call every animation frame while it's on screen).
+    drawLineup(canvas) {
+      if (!this.on || !canvas) return false;
+      renderLineup(canvas.getContext('2d'), canvas.width, canvas.height);
+      return true;
+    },
+
+    // A lineup picture as a data: URL (transparent background when it can be), or null: small and light for the
+    // frames sent a few times a second, bigger for the FREEZE photo.
+    lineupImage(w = 192, max = 38000) {
+      if (!this.on || !cam.video.videoWidth) return null;
+      const h = Math.round(w * 3 / 4);
+      if (cam.work.width !== w || cam.work.height !== h) { cam.work.width = w; cam.work.height = h; }
+      renderLineup(workCtx, w, h);
+      return encode(cam.work, max);
+    },
+
     // The buzzer: a small headshot as a WebP data: URL (transparent background when it can be), or null.
     snap(size = 160) {
       if (!this.on || !cam.video.videoWidth) return null;
@@ -217,5 +272,5 @@
     },
   };
 
-  root.PickymatesCamera = Camera;
+  root.SussmatesCamera = Camera;
 })(window);

@@ -1,9 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const E = require('../public/js/engine.js');
-const Statements = require('../public/js/statements.js');
+const Cases = require('../public/js/cases.js');
 
-const { GameRoom, PROMPT_MS, LOCKIN_MS, SNAP_GRACE_MS, REVEAL_MS, LEADERBOARD_MS, INTRO_MS, ROUNDS, MAX_PLAYERS } = E;
+const { GameRoom, scoreCase, standingsOf, moleCount, DOSSIER_MS, COUNTDOWN_MS, HOLD_MS, ALL_ACCUSED_MS, REVEAL_MS, INTRO_MS, MAX_PLAYERS, FRAME_MS, CATCH_POINTS, UNANIMOUS_BONUS, ESCAPE_POINTS, FRAME_POINTS } = E;
 
 function seeded(seed) {
   let a = seed >>> 0;
@@ -34,197 +34,203 @@ function makeRoom({ introMs = 0, maxPlayers, seed = 7 } = {}) {
   const last = (ev) => [...sent].reverse().find((m) => m.ev === ev);
   return { room, sent, last, advance, now: () => clock };
 }
-function startedGame(players = 3, options = {}, roomOptions = {}) {
+function startedGame(players = 4, options = {}, roomOptions = {}) {
   const ctx = makeRoom(roomOptions);
   for (let i = 1; i <= players; i++) ctx.room.join(`p${i}`, `P${i}`);
   assert.ok(ctx.room.start('p1', options));
   return ctx;
 }
-const toLockin = (ctx) => ctx.advance(ctx.room.phaseEndsAt - ctx.now());
+const toEnd = (ctx) => ctx.advance(ctx.room.phaseEndsAt - ctx.now());
+const ids = (n) => Array.from({ length: n }, (_, i) => `p${i + 1}`);
+const dossierOf = (ctx, id) => [...ctx.sent].reverse().find((m) => m.ev === 'dossier' && m.to === id).data;
 const IMG = 'data:image/webp;base64,UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAwA0JaQAA3AA/vuUAAA=';
 
-test('statements: plenty, all different', () => {
-  assert.ok(Statements.STATEMENTS.length >= 80, `${Statements.STATEMENTS.length}`);
-  assert.equal(new Set(Statements.STATEMENTS.map((s) => s.toLowerCase())).size, Statements.STATEMENTS.length);
+
+test('the case deck: 3 packs x 6 actions, every case has a real prompt and a different decoy', () => {
+  assert.equal(Cases.PACKS.length, 3);
+  assert.deepEqual(Cases.ACTION_IDS, ['raise_hand', 'count_fingers', 'thumbs_vote', 'cover_left_eye', 'cover_left_ear', 'cover_mouth']);
+  const all = Cases.listCases();
+  assert.ok(all.length >= 100, `${all.length} cases`);
+  const seen = new Set();
+  all.forEach((ref) => {
+    const c = Cases.caseAt(ref);
+    assert.ok(c.prompt && c.decoy && c.prompt !== c.decoy, JSON.stringify(ref));
+    assert.ok(!seen.has(c.prompt.toLowerCase()), `duplicate: ${c.prompt}`);
+    seen.add(c.prompt.toLowerCase());
+  });
+  assert.equal(Cases.fullText('raise_hand', "you've ever sung in the car"), "Raise your hand if you've ever sung in the car.");
 });
 
-test('a game opens with the intro (host can skip), then prompt 5 s -> lock-in 10 s', () => {
+test('Moles: one for up to 6 players, two from 7', () => {
+  assert.deepEqual([3, 4, 6, 7, 12].map(moleCount), [1, 1, 1, 2, 2]);
+});
+
+test('needs 3 players; up to 12 get a seat, the rest watch', () => {
+  const ctx = makeRoom();
+  ctx.room.join('p1', 'A');
+  ctx.room.join('p2', 'B');
+  assert.equal(ctx.room.start('p1'), false);
+  for (let i = 3; i <= 14; i++) ctx.room.join(`p${i}`, `P${i}`);
+  assert.equal(ctx.room.players.length, MAX_PLAYERS);
+  assert.equal(ctx.room.crowd.length, 2);
+  assert.ok(ctx.room.start('p1'));
+});
+
+test('a case: private dossiers (the Mole gets the decoy), ready ends it early, then 3-2-1-FREEZE and the hold', () => {
+  const ctx = startedGame(4);
+  assert.equal(ctx.room.phase, 'dossier');
+  assert.equal(ctx.room.phaseEndsAt - ctx.now(), DOSSIER_MS);
+  const phase = ctx.last('phase') || ctx.last('gameStarted');
+  assert.ok(!JSON.stringify(phase.data).includes(ctx.room.current.prompt), 'the prompt is not public');
+  const files = ids(4).map((id) => dossierOf(ctx, id));
+  const moles = files.filter((f) => f.role === 'mole');
+  assert.equal(moles.length, 1);
+  moles.forEach((f) => assert.equal(f.prompt, ctx.room.current.decoy));
+  files.filter((f) => f.role === 'detective').forEach((f) => assert.equal(f.prompt, ctx.room.current.prompt));
+  assert.ok(files.every((f) => f.action === ctx.room.current.action));
+  ids(4).forEach((id) => ctx.room.input(id, { type: 'ready', case: 1 }));
+  assert.equal(ctx.room.phase, 'countdown');
+  assert.equal(ctx.room.phaseEndsAt - ctx.now(), COUNTDOWN_MS);
+  toEnd(ctx);
+  assert.equal(ctx.room.phase, 'hold');
+  assert.equal(ctx.room.phaseEndsAt - ctx.now(), HOLD_MS);
+});
+
+test('accusing: not yourself, can change your mind, and everyone accusing cuts the hold short', () => {
+  const ctx = startedGame(4, { intro: false });
+  toEnd(ctx);
+  toEnd(ctx);
+  assert.equal(ctx.room.phase, 'hold');
+  assert.equal(ctx.room.input('p1', { type: 'accuse', case: 1, target: 'p1' }), false);
+  assert.ok(ctx.room.input('p1', { type: 'accuse', case: 1, target: 'p2' }));
+  assert.ok(ctx.room.input('p1', { type: 'accuse', case: 1, target: 'p3' }));
+  assert.deepEqual(ctx.last('phase').data.accusations, { p1: 'p3' });
+  ['p2', 'p3', 'p4'].forEach((id) => ctx.room.input(id, { type: 'accuse', case: 1, target: 'p1' }));
+  assert.ok(ctx.room.phaseEndsAt - ctx.now() <= ALL_ACCUSED_MS);
+  toEnd(ctx);
+  assert.equal(ctx.room.phase, 'reveal');
+});
+
+test('scoring: detectives who catch the Mole, a unanimous bonus, the Mole escaping and framing', () => {
+  const players = ['a', 'b', 'c', 'd'];
+  // Everyone on the Mole (d): caught, unanimous.
+  let r = scoreCase({ players, moles: ['d'], accusations: new Map([['a', 'd'], ['b', 'd'], ['c', 'd'], ['d', 'a']]) });
+  assert.deepEqual(r.busted, ['d']);
+  assert.equal(r.unanimous, true);
+  assert.equal(r.points.a, CATCH_POINTS + UNANIMOUS_BONUS);
+  assert.equal(r.points.d, 0);
+  // The room piles on b (innocent): d escapes and framed b.
+  r = scoreCase({ players, moles: ['d'], accusations: new Map([['a', 'b'], ['c', 'b'], ['d', 'b'], ['b', 'd']]) });
+  assert.deepEqual(r.busted, []);
+  assert.equal(r.framed, 'b');
+  assert.equal(r.points.d, ESCAPE_POINTS + FRAME_POINTS);
+  assert.equal(r.points.b, CATCH_POINTS, 'b still caught the Mole');
+  // A tie at the top with the Mole in it: busted.
+  r = scoreCase({ players, moles: ['d'], accusations: new Map([['a', 'd'], ['b', 'c'], ['c', 'b'], ['d', 'a']]) });
+  assert.deepEqual(r.busted, ['d']);
+  assert.equal(r.framed, null);
+  // Nobody accuses anyone: the Mole slips away.
+  r = scoreCase({ players, moles: ['d'], accusations: new Map() });
+  assert.deepEqual(r.busted, []);
+  assert.equal(r.points.d, ESCAPE_POINTS);
+  // Two Moles: busted if among the two most accused.
+  const six = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+  r = scoreCase({ players: six, moles: ['f', 'g'], accusations: new Map([['a', 'f'], ['b', 'f'], ['c', 'g'], ['d', 'g'], ['e', 'a'], ['f', 'a'], ['g', 'b']]) });
+  assert.deepEqual(r.busted.sort(), ['f', 'g']);
+});
+
+test('the reveal: the real prompt, the decoy, the Moles, who accused whom, and the totals', () => {
+  const ctx = startedGame(4, { intro: false });
+  toEnd(ctx);
+  toEnd(ctx);
+  const mole = ctx.room.current.moles[0];
+  ids(4).filter((id) => id !== mole).forEach((id) => ctx.room.input(id, { type: 'accuse', case: 1, target: mole }));
+  toEnd(ctx);
+  assert.equal(ctx.room.phase, 'reveal');
+  const r = ctx.last('phase').data.result;
+  assert.equal(r.prompt, ctx.room.current.prompt);
+  assert.equal(r.decoy, ctx.room.current.decoy);
+  assert.deepEqual(r.moles, [mole]);
+  assert.deepEqual(r.busted, [mole]);
+  assert.equal(r.unanimous, true);
+  ids(4).filter((id) => id !== mole).forEach((id) => assert.equal(ctx.room.totals.get(id).total, CATCH_POINTS + UNANIMOUS_BONUS));
+  assert.equal(ctx.room.totals.get(mole).accused, 3);
+});
+
+test('Continue: the host moves on at once; anyone else once every player has', () => {
+  const ctx = startedGame(3, { intro: false });
+  toEnd(ctx); toEnd(ctx); toEnd(ctx);
+  assert.equal(ctx.room.phase, 'reveal');
+  ctx.room.input('p2', { type: 'next', case: 1 });
+  assert.equal(ctx.room.phase, 'reveal');
+  ctx.room.input('p1', { type: 'next', case: 1 });
+  assert.equal(ctx.room.phase, 'dossier');
+  assert.equal(ctx.room.caseNo, 2);
+});
+
+test('a whole game: 6 cases (5-8 by choice), every player is the Mole fairly, a mixed deck never repeats a gesture back to back', () => {
+  const ctx = startedGame(6, { intro: false, cases: 6 });
+  const actions = [];
+  for (let c = 1; c <= 6; c++) {
+    assert.equal(ctx.room.caseNo, c);
+    actions.push(ctx.room.current.action);
+    toEnd(ctx); toEnd(ctx); toEnd(ctx); toEnd(ctx);
+  }
+  assert.equal(ctx.room.phase, 'results');
+  const over = ctx.last('gameOver').data;
+  assert.equal(over.standings.length, 6);
+  assert.ok(Array.isArray(over.mostWanted));
+  actions.slice(1).forEach((a, i) => assert.notEqual(a, actions[i]));
+  assert.deepEqual([...ctx.room.moleTurns.values()], [1, 1, 1, 1, 1, 1], 'everyone was the Mole once');
+  assert.equal(startedGame(3, { cases: 99 }).room.cases, 8);
+});
+
+test('a chosen pack and action', () => {
+  const ctx = startedGame(4, { intro: false, pack: 'office', action: 'cover_mouth' });
+  for (let c = 1; c <= 3; c++) {
+    assert.equal(ctx.room.current.pack, 'office');
+    assert.equal(ctx.room.current.action, 'cover_mouth');
+    toEnd(ctx); toEnd(ctx); toEnd(ctx); toEnd(ctx);
+  }
+});
+
+test('camera: lineup frames are relayed in batches; the FREEZE photo goes out once', () => {
+  const ctx = startedGame(3, { intro: false });
+  assert.ok(ctx.room.input('p2', { type: 'frame', data: IMG }));
+  assert.equal(ctx.room.input('p2', { type: 'frame', data: 'javascript:alert(1)' }), false);
+  ctx.advance(FRAME_MS);
+  assert.deepEqual(ctx.last('frames').data, { p2: IMG });
+  toEnd(ctx);
+  assert.ok(ctx.room.input('p3', { type: 'snap', case: 1, data: IMG }));
+  assert.deepEqual(ctx.last('snap').data, { case: 1, id: 'p3', data: IMG });
+  assert.ok(!JSON.stringify(ctx.last('phase').data).includes('base64'), 'pictures never ride in the phase');
+});
+
+test('leavers and late joiners: a returning player gets their dossier; leavers do not stall the dossier', () => {
+  const ctx = startedGame(4, { intro: false });
+  ctx.room.join('late', 'Late');
+  ctx.room.announceJoin('late');
+  assert.equal(ctx.room.members.get('late').role, 'crowd');
+  ['p1', 'p2', 'p3'].forEach((id) => ctx.room.input(id, { type: 'ready', case: 1 }));
+  ctx.room.leave('p4');
+  assert.equal(ctx.room.phase, 'countdown');
+});
+
+test('the intro: the host can skip it', () => {
   const ctx = startedGame(3, {}, { introMs: null });
   assert.equal(ctx.room.phase, 'intro');
   assert.equal(ctx.room.phaseEndsAt - ctx.now(), INTRO_MS);
-  assert.equal(ctx.room.input('p2', { type: 'skipIntro' }), false, 'host only');
+  assert.equal(ctx.room.input('p2', { type: 'skipIntro' }), false);
   assert.ok(ctx.room.input('p1', { type: 'skipIntro' }));
-  assert.equal(ctx.room.phase, 'prompt');
-  assert.equal(ctx.room.round, 1);
-  assert.equal(ctx.room.phaseEndsAt - ctx.now(), PROMPT_MS);
-  assert.ok(ctx.last('phase').data.statement);
-  assert.equal(ctx.room.input('p1', { type: 'place', position: 30 }), false, 'no placing during the prompt');
-  toLockin(ctx);
-  assert.equal(ctx.room.phase, 'lockin');
-  assert.equal(ctx.room.phaseEndsAt - ctx.now(), LOCKIN_MS);
+  assert.equal(ctx.room.phase, 'dossier');
+  assert.ok(dossierOf(ctx, 'p1'));
 });
 
-test('the lock-in: drafts update the marker; at the buzzer everyone submits; reveal straight away when all are in', () => {
-  const ctx = startedGame(3);
-  toLockin(ctx);
-  assert.ok(ctx.room.input('p1', { type: 'place', round: 1, position: 20 }));
-  assert.deepEqual(ctx.last('phase').data.placed, ['p1']);
-  assert.ok(ctx.room.input('p1', { type: 'place', round: 1, position: 140 }));
-  assert.equal(ctx.room.positions.get('p1'), 100, 'clamped');
-  assert.equal(ctx.room.input('p1', { type: 'place', round: 2, position: 20 }), false, 'wrong round');
-  ctx.advance(LOCKIN_MS);
-  assert.equal(ctx.room.phase, 'snap', 'the buzzer: a short wait for headshots');
-  ctx.room.input('p1', { type: 'submit', round: 1, position: 10, snapshot: IMG });
-  ctx.room.input('p2', { type: 'submit', round: 1, position: 15, snapshot: 'javascript:alert(1)' });
-  assert.equal(ctx.room.phase, 'snap');
-  ctx.room.input('p3', { type: 'submit', round: 1, position: 90, snapshot: null });
-  assert.equal(ctx.room.phase, 'reveal');
-  const r = ctx.last('phase').data.result;
-  assert.equal(r.outcome, 'majority');
-  const byId = Object.fromEntries(r.entries.map((e) => [e.id, e]));
-  assert.equal(byId.p1.snapshot, IMG);
-  assert.equal(byId.p2.snapshot, null, 'bad snapshot dropped');
-  assert.equal(byId.p1.points, 400);
-  assert.equal(ctx.room.totals.get('p1').total, 400);
-  assert.equal(ctx.room.input('p1', { type: 'submit', round: 1, position: 50 }), false, 'once');
-});
-
-test('the snap grace: reveal after 1.5 s with whoever submitted; no marker means sitting the round out', () => {
-  const ctx = startedGame(3);
-  toLockin(ctx);
-  ctx.room.input('p1', { type: 'place', position: 80 });
-  ctx.room.input('p2', { type: 'place', position: 85 });
-  ctx.advance(LOCKIN_MS);
-  ctx.room.input('p1', { type: 'submit', position: 80, snapshot: null });
-  ctx.advance(SNAP_GRACE_MS);
-  assert.equal(ctx.room.phase, 'reveal');
-  const r = ctx.room.result;
-  assert.deepEqual(r.entries.map((e) => e.id).sort(), ['p1', 'p2'], 'p2 counted from their draft');
-  assert.deepEqual(r.sitOut.map((m) => m.id), ['p3']);
-});
-
-test('dead-centre tax: 100 off the running total, never below 0', () => {
-  const ctx = startedGame(4);
-  const round = (xs) => {
-    toLockin(ctx);
-    xs.forEach((x, i) => ctx.room.input(`p${i + 1}`, { type: 'submit', position: x, snapshot: null }));
-    ctx.advance(LOCKIN_MS);
-    if (ctx.room.phase === 'snap') ctx.advance(SNAP_GRACE_MS);
-    assert.equal(ctx.room.phase, 'reveal');
-    const p4 = ctx.room.result.entries.find((e) => e.id === 'p4');
-    ctx.advance(REVEAL_MS);
-    ctx.advance(LEADERBOARD_MS);
-    return p4;
-  };
-  assert.equal(round([10, 10, 10, 50]).taxed, true, 'p4 on the fence with 0: stays 0');
-  assert.equal(ctx.room.totals.get('p4').total, 0);
-  round([10, 10, 10, 90]); // p4 lone wolf: +300
-  assert.equal(ctx.room.totals.get('p4').total, 300);
-  assert.equal(round([10, 10, 10, 50]).change, -100, 'fence again: 300 - 100');
-  assert.equal(ctx.room.totals.get('p4').total, 200);
-});
-
-test('the reveal: discussion time; Continue (everyone ready, or the host) moves on early', () => {
-  const ctx = startedGame(2);
-  toLockin(ctx);
-  ctx.room.input('p1', { type: 'submit', position: 10, snapshot: null });
-  ctx.room.input('p2', { type: 'submit', position: 90, snapshot: null });
-  ctx.advance(LOCKIN_MS);
-  assert.equal(ctx.room.phase, 'reveal');
-  assert.ok(REVEAL_MS >= 15000, 'time to talk it over');
-  assert.equal(ctx.room.input('p1', { type: 'next', round: 2 }), false, 'stale round');
-  assert.ok(ctx.room.input('p2', { type: 'next', round: 1 }), 'a player is marked ready');
-  assert.equal(ctx.room.phase, 'reveal', 'not everyone is ready yet');
-  assert.deepEqual(ctx.last('phase').data.ready, ['p2']);
-  assert.ok(ctx.room.input('p1', { type: 'next', round: 1 }), 'the host moves on straight away');
-  assert.equal(ctx.room.phase, 'leaderboard');
-  assert.equal(ctx.room.input('p1', { type: 'next', round: 1 }), false, 'only during the reveal');
-});
-
-test('the reveal: when every player presses Continue, it moves on without the host', () => {
-  const ctx = startedGame(3);
-  toLockin(ctx);
-  ['p1', 'p2', 'p3'].forEach((id) => ctx.room.input(id, { type: 'submit', position: 10, snapshot: null }));
-  ctx.advance(LOCKIN_MS);
-  assert.equal(ctx.room.phase, 'reveal');
-  ctx.room.input('p2', { type: 'next', round: 1 });
-  ctx.room.input('p3', { type: 'next', round: 1 });
-  assert.equal(ctx.room.phase, 'reveal', 'the host has not pressed it');
-  ctx.room.leave('p1');
-  ctx.room.input('p2', { type: 'next', round: 1 });
-  assert.equal(ctx.room.phase, 'leaderboard', 'everyone left is ready');
-});
-
-test('5 rounds, then the podium; statements never repeat in a game', () => {
-  const ctx = startedGame(2);
-  const seen = [];
-  for (let r = 1; r <= ROUNDS; r++) {
-    assert.equal(ctx.room.round, r);
-    seen.push(ctx.room.phasePayload().statement);
-    toLockin(ctx);
-    ctx.room.input('p1', { type: 'submit', position: 0, snapshot: null });
-    ctx.room.input('p2', { type: 'submit', position: 100, snapshot: null });
-    assert.equal(ctx.room.phase, 'lockin', 'early submits wait for the buzzer');
-    ctx.advance(LOCKIN_MS);
-    assert.equal(ctx.room.phase, 'reveal', 'everyone already in: no grace needed');
-    ctx.advance(REVEAL_MS);
-    assert.equal(ctx.room.phase, 'leaderboard');
-    assert.equal(ctx.last('phase').data.result.entries[0].snapshot, null, 'no headshots resent');
-    ctx.advance(LEADERBOARD_MS);
-  }
-  assert.equal(ctx.room.phase, 'results');
-  assert.equal(new Set(seen).size, ROUNDS);
-  const over = ctx.last('gameOver').data;
-  assert.equal(over.standings[0].total, 800 * ROUNDS, '1 v 1 averaging 50: jackpot every round');
-  assert.equal(over.winnerVo, 1, 'the first game gets winner voiceover 1');
-});
-
-test('players and the crowd: first 8 play; late joiners and leavers', () => {
-  const { room } = makeRoom();
-  for (let i = 1; i <= 10; i++) room.join(`m${i}`, 'Picky');
-  assert.equal(room.players.length, MAX_PLAYERS);
-  assert.equal(room.crowd.length, 2);
-  const ctx = startedGame(3);
-  ctx.room.join('late', 'Late');
-  assert.equal(ctx.room.members.get('late').role, 'crowd');
-  toLockin(ctx);
-  assert.equal(ctx.room.input('late', { type: 'place', position: 20 }), false, 'the crowd watches');
-  ctx.room.input('p1', { type: 'submit', position: 20, snapshot: null });
-  ctx.room.input('p2', { type: 'submit', position: 30, snapshot: null });
-  ctx.advance(LOCKIN_MS);
-  assert.equal(ctx.room.phase, 'snap');
-  ctx.room.leave('p3');
-  assert.equal(ctx.room.phase, 'reveal', 'the last one left: reveal now');
-  assert.deepEqual(ctx.room.order, ['p1', 'p2']);
-});
-
-test('solo practice: one player can play', () => {
-  const ctx = startedGame(1);
-  toLockin(ctx);
-  ctx.room.input('p1', { type: 'submit', position: 25, snapshot: null });
-  ctx.advance(LOCKIN_MS);
-  assert.equal(ctx.room.phase, 'reveal');
-  assert.equal(ctx.room.totals.get('p1').total, 400);
-});
-
-test('the host hands over; everyone leaving ends the game', () => {
-  const ctx = startedGame(2);
-  ctx.room.leave('p1');
-  assert.equal(ctx.room.hostId, 'p2');
-  ctx.room.leave('p2');
-  assert.equal(ctx.room.started, false);
-});
-
-test('renaming: from the lobby, a clash gets a number, empty names are refused', () => {
-  const ctx = makeRoom();
-  ctx.room.join('p1', 'Zak');
-  ctx.room.join('p2', 'Bo');
-  assert.ok(ctx.room.input('p1', { type: 'rename', name: '  Ned Kelly ' }));
-  assert.equal(ctx.room.members.get('p1').name, 'Ned Kelly');
-  assert.equal(ctx.last('lobbyUpdate').data.players[0].name, 'Ned Kelly');
-  assert.ok(ctx.room.input('p2', { type: 'rename', name: 'ned kelly' }));
-  assert.equal(ctx.room.members.get('p2').name, 'ned kelly 2');
-  assert.ok(ctx.room.input('p1', { type: 'rename', name: 'Ned Kelly' }), 'keeping your own name is fine');
-  assert.equal(ctx.room.members.get('p1').name, 'Ned Kelly');
-  assert.equal(ctx.room.input('p1', { type: 'rename', name: '   ' }), false);
+test('Most Wanted: whoever drew the most accusations', () => {
+  const { mostWanted, winnerIds } = standingsOf([
+    { id: 'a', number: 1, total: 300, accused: 1 },
+    { id: 'b', number: 2, total: 100, accused: 4 },
+  ]);
+  assert.deepEqual(winnerIds, ['a']);
+  assert.deepEqual(mostWanted, ['b']);
 });
