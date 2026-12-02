@@ -139,7 +139,7 @@ body.noir-bw .mug-live, body.noir-bw .mug-freeze img { filter: grayscale(1) cont
 .verdict-banner p { animation: pop 0.4s var(--spring) both; }
 .verdict-banner b { font-family: var(--display); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--amber); }
 .crimeboard { display: flex; flex-direction: column; gap: 6px; margin: 16px 0 6px; text-align: left; }
-.board-row { display: grid; grid-template-columns: 26px 32px 1fr auto auto; gap: 10px; align-items: center; padding: 8px 12px; background: var(--panel-2); border-radius: 3px; box-shadow: inset 3px 0 0 var(--pc); font-family: var(--display); font-size: 19px; letter-spacing: 0.03em; animation: pop 0.35s var(--spring) both; }
+.board-row { display: grid; grid-template-columns: 26px 32px 1fr auto auto; gap: 10px; align-items: center; padding: 8px 12px; background: var(--panel-2); border-radius: 3px; font-family: var(--display); font-size: 19px; letter-spacing: 0.03em; animation: pop 0.35s var(--spring) both; }
 .board-row .pl { color: var(--muted); }
 .board-row .board-av { width: 30px; height: 30px; }
 .board-row .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
