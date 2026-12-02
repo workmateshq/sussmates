@@ -88,6 +88,6 @@ Every push to `main` runs the tests and publishes `public/` to GitHub Pages ([`.
 ## Credits
 
 - **Avatars**: [“Initial Face”](https://www.dicebear.com/styles/initial-face/) by [DiceBear](https://www.dicebear.com), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
-- **Fonts**: [Oswald](https://fonts.google.com/specimen/Oswald), [Special Elite](https://fonts.google.com/specimen/Special+Elite) and [Courier Prime](https://fonts.google.com/specimen/Courier+Prime) from Google Fonts (SIL Open Font License / Apache).
+- **Fonts**: [Oswald](https://fonts.google.com/specimen/Oswald) and [Special Elite](https://fonts.google.com/specimen/Special+Elite) from Google Fonts (SIL Open Font License / Apache).
 - **Background removal**: [MediaPipe](https://developers.google.com/mediapipe) Selfie Segmenter and Face Detector.
 - **Code**: built on the [Pickymates](https://github.com/workmateshq/pickymates) engine.

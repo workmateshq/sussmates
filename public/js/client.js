@@ -584,7 +584,7 @@
     if (crowd) {
       const chip = document.createElement('div');
       chip.className = 'chip-p crowd';
-      chip.textContent = `Gallery: ${crowd}`;
+      chip.innerHTML = `<span class="dot" aria-hidden="true">👥</span><span>Gallery: ${crowd}</span>`;
       chips.append(chip);
     }
   }
@@ -735,7 +735,8 @@
       if (id === state.playerId) return;
       const tile = tileOf(id);
       if (!tile) return;
-      const img = tile.querySelector('img.mug-live');
+      const img = tile.querySelector('img.mug-live'); // (your own tile is a live canvas instead)
+      if (!img) return;
       if (img.getAttribute('src') !== data) img.src = data;
       tile.classList.add('has-live');
     });
