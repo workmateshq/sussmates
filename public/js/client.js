@@ -204,7 +204,7 @@
     $('room-view').style.display = 'block';
     $('room-code-txt').textContent = payload.roomCode;
     autoStartCamera();
-    Audio.preload(['vibraphone-sting', 'typewriter', 'intro-vo', ...['busted', 'escaped'].flatMap((k) => Array.from({ length: Engine.VERDICT_VOS }, (_, i) => `${k}-0${i + 1}`))]);
+    Audio.preload(['orchestra-hit', 'typewriter', 'intro-vo', ...['busted', 'escaped'].flatMap((k) => Array.from({ length: Engine.VERDICT_VOS }, (_, i) => `${k}-0${i + 1}`))]);
     renderCam();
     $('lobby-card').classList.toggle('link-room', state.linkRoom);
     renderSlots();
@@ -877,8 +877,8 @@
     requestAnimationFrame(fitLineup);
     $('verdict-prompt').textContent = Cases.fullText(r.action, r.prompt);
     $('verdict-banner').innerHTML = '';
-    // The verdict: a vibraphone sting (the synthesised brass chord if it hasn't loaded).
-    if (k && !Audio.sample('vibraphone-sting', 0.8)) play('sting');
+    // The verdict: an orchestra hit (the synthesised brass chord if it hasn't loaded).
+    if (k && !Audio.sample('orchestra-hit', 0.8)) play('sting');
     const tiles = () => [...document.querySelectorAll('#lineup .mug')];
     later(k * 1500, () => {
       tiles().forEach((tile) => {

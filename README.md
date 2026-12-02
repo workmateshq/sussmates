@@ -46,7 +46,7 @@ There is no game server. Sussmates is peer-to-peer like the other …mates games
 - **Reconnects and late joiners**: a returning player gets their dossier and the pictures so far; anyone new watches from the gallery. If the host leaves, another player takes over.
 - **Black and white**: on by default (a high-contrast filter on every camera picture); the half-moon button switches to colour.
 - **Voiceovers**: the briefing, plus a detective's line at every verdict: `busted-01..03` when the Mole's caught and `escaped-01..03` when they get away, each taking turns (the host picks, so the room hears the same one). None in practice.
-- **Audio**: synthesised in the browser with the Web Audio API: the case file being typed as it comes out ([`typewriter.mp3`](public/sound/typewriter.mp3)), a vibraphone sting at the verdict ([`vibraphone-sting.mp3`](public/sound/vibraphone-sting.mp3)), countdown knocks, the flashbulb and shutter at FREEZE, rubber-stamp thuds, a siren for a bust and a sly bass slide for an escape. The golf clap at the end is a recording ([`public/sound/golf-clap.mp3`](public/sound/golf-clap.mp3)). One mute button.
+- **Audio**: synthesised in the browser with the Web Audio API: the case file being typed as it comes out ([`typewriter.mp3`](public/sound/typewriter.mp3)), an orchestra hit at the verdict ([`orchestra-hit.mp3`](public/sound/orchestra-hit.mp3)), countdown knocks, the flashbulb and shutter at FREEZE, rubber-stamp thuds, a siren for a bust and a sly bass slide for an escape. The golf clap at the end is a recording ([`public/sound/golf-clap.mp3`](public/sound/golf-clap.mp3)). One mute button.
 
 ### The case deck
 
@@ -60,7 +60,7 @@ public/
   404.html          GitHub Pages fallback: turns /sussmates/<room> links into ?room=<room>
   css/              base.css, lobby.css, case.css, overlays.css
   js/               config.js, cases.js, engine.js, net.js, camera.js, audio.js, client.js
-  sound/            intro-vo, busted-01..03, escaped-01..03, vibraphone-sting, typewriter, golf-clap
+  sound/            intro-vo, busted-01..03, escaped-01..03, orchestra-hit, typewriter, golf-clap
 test/               node --test suite for the engine and the deck
 ```
 
