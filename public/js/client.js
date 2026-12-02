@@ -293,7 +293,7 @@
   let afterName = null;
   function withName(then, editing = false) {
     afterName = then;
-    $('name-kicker').textContent = editing ? 'Edit your mugshot' : 'Welcome to the precinct';
+    $('name-kicker').textContent = editing ? 'Edit your identification' : 'Welcome to the precinct';
     $('name-submit').textContent = editing ? 'Save' : "Let's go";
     $('name-modal-input').value = editing && me() ? me().name : savedName();
     $('name-overlay').classList.add('show');
