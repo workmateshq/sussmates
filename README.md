@@ -1,6 +1,6 @@
 # Sussmates
 
-A webcam social-deduction party game for 3 to 8 mates (or solo practice), set in a smoky 1940s interrogation room. Everyone gets a secret case file and does the same gesture on camera at the same moment: raise a hand, hold up fingers, thumbs up or down, cover your left eye, your left ear or your mouth. One of you is **the Mole**, whose file has a different question. Hold the pose, study the lineup and accuse the rat.
+A webcam social-deduction party game for 3 to 8 mates (or solo practice), set in a smoky 1940s interrogation room. Everyone gets a secret case file and does the same gesture on camera at the same moment: raise a hand, hold up fingers, thumbs up or down, cover your left eye, your left ear or your mouth. One of you is **the Mole**, whose file is blank: no gesture, no question, so they have to watch everyone and fake it. Hold the pose, study the lineup and accuse the rat.
 
 Play it at **https://workmateshq.github.io/sussmates/**, or jump into a shared room at **https://workmateshq.github.io/sussmates/mate**. It's built to run inside [Workmates](https://github.com/zakrowling/workmates) as an embedded game (`?group=<id>` puts everyone at a table in the same room).
 
@@ -14,13 +14,13 @@ Play it at **https://workmateshq.github.io/sussmates/**, or jump into a shared r
 ### A case
 
 1. **Briefing**: a 30-second how-to-play at the start of the game (the host can skip it).
-2. **Your dossier (12 seconds)**: a manila case file, sealed and blurred until you **press and hold** it, so nothing leaks while you're screen-sharing. A quick tap keeps it open; tap again to seal it.
+2. **Your case file (12 seconds)**: a typed sheet slides out of a manila folder with what to do on FREEZE.
    - **Detectives** get the real prompt, e.g. *Raise your hand if you've ever muted yourself just to laugh at someone.*
-   - **The Mole** gets a decoy for the same gesture (*Raise your hand if you've ever taken a call from the bathroom*) and knows they're the Mole. One Mole for up to 6 players, two for 7 or 8 (who know each other).
+   - **The Mole** gets a blank file stamped THE MOLE: they don't know the gesture or the question, so they have to copy the others on FREEZE and keep a straight face. One Mole for up to 6 players, two for 7 or 8 (who know each other).
    - Press **Got it. Ready.** Once everyone has, the countdown starts.
 3. **3, 2, 1, FREEZE!**: a big countdown on the host's clock, so it lands at the same instant everywhere. At FREEZE a flashbulb goes off and everyone's camera takes a sharper photo, pinned to their mugshot like a polaroid.
 4. **Hold and interrogate (25 seconds)**: hold the pose under the interrogation lamp while everyone studies the lineup for late movers, wrong finger counts, mirrored left/right slip-ups and shifty eyes. Click a mugshot to stamp it **SUSPECT** (click again to take it back). Accusations show live on each tile. Once everyone's accused someone, it wraps up 3 seconds later.
-5. **The verdict (20 seconds)**: the real case and the Mole's cover story go up side by side, every mugshot is stamped **GUILTY**, **THE MOLE**, **FRAMED** or **CLEAN**, and the crime board shows the scores. Players press **Continue** (the host moves everyone on at once).
+5. **The verdict (20 seconds)**: the real case goes up, every mugshot is stamped **GUILTY**, **THE MOLE**, **FRAMED** or **CLEAN**, and the crime board shows the scores. Players press **Continue** (the host moves everyone on at once).
 6. After the last case: the **final verdict**, with the Chief Detective's podium plus **Most Wanted** (the most accused) and **Smoothest Mole** (the most escapes).
 
 ### Scoring
@@ -40,7 +40,7 @@ There is no game server. Sussmates is peer-to-peer like the other …mates games
 
 - **The host's browser runs the room** ([`public/js/engine.js`](public/js/engine.js), a `GameRoom`): a state machine through `intro` → `dossier` → `countdown` → `hold` → `reveal`, then the results. Every deadline is on the host's clock, and every client compensates for its offset from it (NTP-style pings in [`net.js`](public/js/net.js)), so the countdown and FREEZE line up across the room.
 - **Inputs**: `ready`, `accuse {target}`, `next`, `skipIntro`, `rename`, and the pictures (`frame`, `snap`).
-- **Secrets**: the prompts never go in the public phase updates. Each player gets their own `dossier` message, and the real prompt and decoy are only broadcast at the verdict.
+- **Secrets**: the prompts never go in the public phase updates. Each player gets their own `dossier` message (the Mole's has no prompt and no gesture), and the gesture and prompt are only broadcast at the verdict.
 - **Pictures, not video**: each player sends a small cut-out frame (192×144 WebP) a few times a second, and the host relays them in batches as a `frames` event. At FREEZE each sends a sharper 360×270 photo (`snap`). Pictures never ride in the phase updates. This keeps it light enough for 8 players on one host. The movement is a bit jerky, so the FREEZE photo is the evidence that counts. Your own tile shows your camera live and smooth.
 - **Reconnects and late joiners**: a returning player gets their dossier and the pictures so far; anyone new watches from the gallery. If the host leaves, another player takes over.
 - **Black and white**: on by default (a high-contrast filter on every camera picture); the half-moon button switches to colour.
@@ -48,7 +48,7 @@ There is no game server. Sussmates is peer-to-peer like the other …mates games
 
 ### The case deck
 
-[`public/js/cases.js`](public/js/cases.js) is plain JSON: `ACTIONS` (the six gestures: `raise_hand`, `count_fingers`, `thumbs_vote`, `cover_left_eye`, `cover_left_ear`, `cover_mouth`), `PACKS`, and `CASES[pack][action]`: a list of `{ prompt, decoy }`, where the decoy is a plausible prompt for the same gesture. 108 cases (6 per pack per gesture). The tests check that every prompt is unique and every decoy differs from its prompt.
+[`public/js/cases.js`](public/js/cases.js) is plain JSON: `ACTIONS` (the six gestures: `raise_hand`, `count_fingers`, `thumbs_vote`, `cover_left_eye`, `cover_left_ear`, `cover_mouth`), `PACKS`, and `CASES[pack][action]`: a list of `{ prompt, decoy }`. (The decoys aren't used in play any more, since the Mole gets a blank file, but they're kept in the deck.) 108 cases (6 per pack per gesture). The tests check that every prompt is unique and every decoy differs from its prompt.
 
 ### Files
 

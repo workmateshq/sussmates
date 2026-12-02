@@ -54,7 +54,7 @@
     <p class="hint" id="connecting-hint" style="display:none;">Connecting...</p>
 
     <div id="room-view" style="display:none;">
-      <p class="rules-line">Practise solo, or play with 3 to 8 mates, cameras on. Everyone gets a secret case file. One of you is the <b>Mole</b> with a fake one. Do the gesture on <b>FREEZE</b>, hold the pose, and accuse the rat.</p>
+      <p class="rules-line">Practise solo, or play with 3 to 8 mates, cameras on. Everyone gets a secret case file. One of you is the <b>Mole</b> with a blank one. Do the gesture on <b>FREEZE</b>, hold the pose, and accuse the rat.</p>
       <div class="deck" id="deck">
         <p class="deck-title">The case deck</p>
         <label>Cases <select id="deck-cases"><option>5</option><option selected>6</option><option>7</option><option>8</option></select></label>
@@ -109,17 +109,16 @@
       </div>
 
       <div class="brief" id="brief">
-        <!-- Your secret file: sealed until you press and hold (safe when screen-sharing) -->
-        <button type="button" class="dossier sealed" id="dossier" aria-label="Your case file: press and hold to read it">
+        <!-- Your secret file: a typed sheet sliding out of a manila folder -->
+        <div class="dossier" id="dossier" role="region" aria-label="Your case file">
           <span class="dossier-tab">Case file</span>
-          <span class="dossier-stamp" id="dossier-stamp">TOP SECRET</span>
-          <span class="dossier-body">
+          <div class="dossier-sheet" id="dossier-sheet">
+            <span class="dossier-stamp" id="dossier-stamp">EYES ONLY</span>
             <span class="dossier-role" id="dossier-role"></span>
             <span class="dossier-text" id="dossier-text"></span>
             <span class="dossier-note" id="dossier-note"></span>
-          </span>
-          <span class="dossier-seal" id="dossier-seal">Press and hold to unseal</span>
-        </button>
+          </div>
+        </div>
       </div>
 
       <div class="lineup" id="lineup"></div>
@@ -130,7 +129,6 @@
       <div class="verdict" id="verdict" hidden>
         <div class="evidence">
           <div class="exhibit real"><span class="exhibit-tag">The real case</span><p id="verdict-prompt"></p></div>
-          <div class="exhibit decoy"><span class="exhibit-tag" id="decoy-tag">The Mole's cover story</span><p id="verdict-decoy"></p></div>
         </div>
         <div class="verdict-banner" id="verdict-banner"></div>
         <div class="crimeboard" id="crimeboard"></div>

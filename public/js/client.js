@@ -499,8 +499,14 @@
     applyPhase(p);
   });
   net.on('dossier', (d) => {
+    const fresh = !cs.dossier || cs.dossier.case !== d.case;
     cs.dossier = d;
     if (state.phase) renderDossier(state.phase);
+    if (fresh) {
+      replay($('dossier-sheet'), 'out');
+      play('folder');
+      setTimeout(() => play('typing', 8), 350);
+    }
   });
   net.on('frames', (batch) => {
     Object.entries(batch || {}).forEach(([id, data]) => { cs.frames[id] = data; });
@@ -524,7 +530,7 @@
   });
 
   // This case on this screen: the private file, the pictures and timers.
-  const cs = { key: null, dossier: null, frames: {}, snaps: {}, timers: [], froze: false, lastFrame: 0, step: null, discussing: false, peeked: false };
+  const cs = { key: null, dossier: null, frames: {}, snaps: {}, timers: [], froze: false, lastFrame: 0, step: null, discussing: false };
   const later = (ms, fn) => cs.timers.push(setTimeout(fn, Math.max(0, ms)));
   const clearTimers = () => { cs.timers.forEach(clearTimeout); cs.timers = []; };
   const inLineup = (p) => !!(p && p.lineup && p.lineup.includes(state.playerId));
@@ -576,8 +582,8 @@
 
   // ---------- The briefing ----------
   const INTRO_RULES = [
-    [1, 'Everyone gets a secret case file. Press and hold it to read (it stays sealed if you\'re screen-sharing).'],
-    [6, 'One of you is the Mole. Their file has a different question, so they\'re faking it.'],
+    [1, 'Everyone gets a secret case file saying what to do on FREEZE.'],
+    [6, 'One of you is the Mole. Their file is blank, so they have to watch you and fake it.'],
     [11, 'On 3, 2, 1, FREEZE, do the gesture to your camera and hold it.'],
     [16, 'Watch the lineup for late movers, wrong fingers and shifty eyes. Click a mugshot to accuse.'],
     [21, 'Detectives score for catching the Mole. The Mole scores for slipping away, or framing an innocent.'],
@@ -631,12 +637,9 @@
       cs.froze = false;
       cs.step = null;
       cs.discussing = false;
-      cs.peeked = false;
       if (cs.dossier && cs.dossier.case !== p.case) cs.dossier = null;
       buildLineup(p);
       $('verdict').hidden = true;
-      setSealed(true);
-      play('folder');
     }
     if (cs.step !== p.phase || force) {
       const from = cs.step;
@@ -657,7 +660,7 @@
     $('case-help').innerHTML = !playing && p.phase !== 'reveal' ? "You're in the gallery: watch the lineup and spot the Mole."
       : p.phase === 'dossier' ? (ready ? `Ready. Waiting for the others (${(p.ready || []).length}/${p.lineup.length})...` : 'Read your file, then get your hand ready. It starts on FREEZE.')
         : p.phase === 'countdown' ? 'On FREEZE: do it and hold it.'
-          : p.phase === 'hold' && /left/.test(p.action || '') && !(p.accusations && p.accusations[state.playerId]) ? 'Your LEFT is on the left of your own picture (your camera is a mirror). Hold it, and click a mugshot to accuse.'
+          : p.phase === 'hold' && cs.dossier && /left/.test(cs.dossier.action || '') && !(p.accusations && p.accusations[state.playerId]) ? 'Your LEFT is on the left of your own picture (your camera is a mirror). Hold it, and click a mugshot to accuse.'
           : p.phase === 'hold' && p.practice ? 'Hold the pose and check how you look on camera. Real games have a Mole to catch here.'
           : p.phase === 'hold' ? (p.accusations && p.accusations[state.playerId] ? `You accused <b>${esc(memberById(p.accusations[state.playerId]).name)}</b>. Click another mugshot to change your mind.` : 'Keep holding the pose. Click a mugshot to accuse your suspect.')
             : '';
@@ -762,12 +765,7 @@
     play(target ? 'stamp' : 'click');
   }
 
-  // ---------- Your case file (sealed until you press and hold; a quick tap keeps it open) ----------
-  function setSealed(sealed) {
-    $('dossier').classList.toggle('sealed', sealed);
-    $('dossier-seal').textContent = sealed ? 'Press and hold to unseal' : 'Tap to seal it again';
-    $('dossier').setAttribute('aria-expanded', String(!sealed));
-  }
+  // ---------- Your case file: a typed sheet sliding out of the folder ----------
   function renderDossier(p) {
     const d = cs.dossier && cs.dossier.case === p.case ? cs.dossier : null;
     const box = $('dossier');
@@ -776,24 +774,24 @@
     box.classList.toggle('mole', !!d && d.role === 'mole');
     if (!d) {
       $('dossier-role').textContent = 'Case file';
-      $('dossier-text').textContent = 'Waiting for your file...';
+      $('dossier-text').textContent = 'Your file is on its way...';
       $('dossier-note').textContent = '';
-      $('dossier-stamp').textContent = 'TOP SECRET';
+      $('dossier-stamp').textContent = 'EYES ONLY';
       return;
     }
-    const full = Cases.fullText(d.action, d.prompt);
+    const full = d.prompt ? Cases.fullText(d.action, d.prompt) : '';
     if (d.practice) {
       $('dossier-stamp').textContent = 'PRACTICE';
       $('dossier-role').textContent = 'Practice case';
       $('dossier-text').textContent = full;
-      $('dossier-note').textContent = `No Mole this time. Do it on FREEZE and check your pose in the lineup. (The Mole would have had: "${Cases.fullText(d.action, d.decoy)}")`;
+      $('dossier-note').textContent = 'No Mole this time. Do it on FREEZE and check your pose in the lineup. In a real game the Mole gets a blank file and has to fake it.';
       return;
     }
     if (d.role === 'mole') {
       $('dossier-stamp').textContent = 'THE MOLE';
       $('dossier-role').textContent = "You're the Mole";
-      $('dossier-text').textContent = `The detectives got a different question. Your cover story: ${full}`;
-      $('dossier-note').textContent = `Keep your alibi straight on camera: blend in, then point the finger at someone else.${d.partners.length ? ` Your accomplice: ${d.partners.map((m) => m.name).join(', ')}.` : ''}`;
+      $('dossier-text').textContent = "Your file is blank. Everyone else knows what to do on FREEZE. You don't.";
+      $('dossier-note').textContent = `Watch the others, copy them fast, and keep a straight face. Then point the finger at someone else.${d.partners.length ? ` Your accomplice: ${d.partners.map((m) => m.name).join(', ')}.` : ''}`;
     } else {
       $('dossier-stamp').textContent = 'EYES ONLY';
       $('dossier-role').textContent = 'Detective';
@@ -801,31 +799,6 @@
       $('dossier-note').textContent = `${d.moles > 1 ? `${d.moles} of these mugs have` : 'One of these mugs has'} a different file. Do it on FREEZE, hold it, and watch who's faking.`;
     }
   }
-  let peekStart = 0;
-  let peekOpen = false;
-  function unseal() {
-    if (!$('dossier').classList.contains('sealed')) return;
-    setSealed(false);
-    if (!cs.peeked) { cs.peeked = true; play('typing', 8); } else play('folder');
-  }
-  $('dossier').addEventListener('pointerdown', (e) => {
-    peekStart = performance.now();
-    peekOpen = !$('dossier').classList.contains('sealed');
-    unseal();
-    try { $('dossier').setPointerCapture(e.pointerId); } catch { /* fine */ }
-  });
-  const endPeek = () => {
-    if (!peekStart) return;
-    const held = performance.now() - peekStart;
-    peekStart = 0;
-    // A long press was a peek: seal it again. A quick tap toggles it.
-    if (held > 350 || peekOpen) setSealed(true);
-  };
-  $('dossier').addEventListener('pointerup', endPeek);
-  $('dossier').addEventListener('pointercancel', endPeek);
-  $('dossier').addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) unseal(); } });
-  $('dossier').addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') setSealed(true); });
-
   // Practice: the host ends the hold when they're happy with their pose.
   $('practice-done').addEventListener('click', () => {
     const p = state.phase;
@@ -888,8 +861,6 @@
     $('verdict').hidden = false;
     requestAnimationFrame(fitLineup);
     $('verdict-prompt').textContent = Cases.fullText(r.action, r.prompt);
-    $('verdict-decoy').textContent = Cases.fullText(r.action, r.decoy);
-    $('decoy-tag').textContent = r.practice ? 'The Mole would have had' : "The Mole's cover story";
     $('verdict-banner').innerHTML = '';
     $('crimeboard').innerHTML = '';
     if (k) play('sting');

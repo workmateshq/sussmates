@@ -1,4 +1,4 @@
-/* Sussmates: a case. The gesture (with a silhouette), your sealed manila dossier, the surveillance lineup of
+/* Sussmates: a case. Your case file (a typed sheet sliding out of a manila folder), the surveillance lineup of
    mugshots (live frames, the FREEZE photo, accusations and stamps), the countdown and the verdict. */
 .case { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .case[hidden] { display: none; }
@@ -22,28 +22,27 @@
 /* ---------- The brief: the gesture and your file ---------- */
 .brief { width: 100%; max-width: 820px; margin-top: 10px; }
 .brief[hidden] { display: none; }
-/* The manila dossier: blurred and sealed until you press and hold */
-.dossier {
-  position: relative; display: block; width: 100%; text-align: left; border: 0; cursor: pointer; padding: 26px 20px 30px; min-height: 120px;
-  color: var(--typewriter); font-family: var(--type); background: linear-gradient(180deg, #e2c992, var(--manila)); border-radius: 2px 8px 4px 4px;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), inset 0 0 40px rgba(120, 80, 20, 0.25); user-select: none; -webkit-user-select: none; touch-action: none;
-}
+/* The manila folder, with your typed sheet sliding out of it */
+.dossier { position: relative; width: 100%; padding: 18px 18px 26px; background: linear-gradient(180deg, #d8bd85, var(--manila)); border-radius: 3px 10px 4px 4px; box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55), inset 0 0 40px rgba(120, 80, 20, 0.25); }
 .dossier[hidden] { display: none; }
-.dossier-tab { position: absolute; top: -14px; left: 18px; padding: 2px 14px; font-family: var(--display); font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; background: #d3b87e; border-radius: 4px 4px 0 0; }
+.dossier-tab { position: absolute; top: -14px; left: 18px; padding: 2px 14px; font-family: var(--display); font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--typewriter); background: #d3b87e; border-radius: 4px 4px 0 0; }
+/* The folder's front pocket, over the bottom of the sheet */
+.dossier::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 22px; background: linear-gradient(180deg, #caa968, #c49f5c); border-radius: 0 0 4px 4px; box-shadow: 0 -3px 6px rgba(80, 50, 10, 0.25); }
+.dossier-sheet {
+  position: relative; display: flex; flex-direction: column; gap: 6px; padding: 18px 20px 16px; text-align: left;
+  background: #fbf8f0; color: var(--typewriter); font-family: var(--type); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  background-image: repeating-linear-gradient(180deg, transparent 0 27px, rgba(40, 60, 120, 0.07) 27px 28px);
+}
+.dossier-sheet.out { animation: sheet-out 0.7s var(--ease) both; }
+@keyframes sheet-out { from { transform: translateY(46px); clip-path: inset(0 0 100% 0); } 40% { clip-path: inset(0 0 0 0); } to { transform: none; clip-path: inset(0 0 0 0); } }
 .dossier-stamp {
   position: absolute; right: 14px; top: 10px; padding: 2px 10px; font-family: var(--display); font-weight: 700; font-size: 18px; letter-spacing: 0.12em;
-  color: var(--red); border: 3px solid var(--red); border-radius: 4px; transform: rotate(-7deg); opacity: 0.85; mix-blend-mode: multiply;
+  color: var(--red); border: 3px solid var(--red); border-radius: 4px; transform: rotate(-7deg); opacity: 0.85;
 }
-.dossier-body { display: flex; flex-direction: column; gap: 6px; transition: filter 0.2s, opacity 0.2s; }
 .dossier-role { font-family: var(--display); font-size: 15px; letter-spacing: 0.18em; text-transform: uppercase; }
 .dossier.mole .dossier-role { color: var(--red); }
-.dossier-text { font-size: 21px; line-height: 1.3; padding-right: 110px; }
+.dossier-text { font-size: 22px; line-height: 1.3; padding-right: 110px; }
 .dossier-note { font-size: 13px; opacity: 0.8; }
-.dossier-seal { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-family: var(--display); font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.6; }
-.dossier.sealed .dossier-body { filter: blur(9px); opacity: 0.55; }
-.dossier.sealed .dossier-seal { top: 50%; bottom: auto; transform: translateY(-50%); font-size: 16px; opacity: 1; }
-.dossier:not(.sealed) .dossier-seal { opacity: 0.45; }
-.dossier:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
 
 /* ---------- The lineup ---------- */
 /* Columns and tile size are worked out by fitLineup() for the biggest mugshots that fit */
@@ -128,11 +127,9 @@ body.noir-bw .mug-live, body.noir-bw .mug-freeze img { filter: grayscale(1) cont
 /* ---------- The verdict ---------- */
 .verdict { width: 100%; display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
 .verdict[hidden] { display: none; }
-.evidence { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: start; }
+.evidence { display: grid; grid-template-columns: 1fr; gap: 12px; align-content: start; }
 .exhibit { position: relative; padding: 24px 16px 14px; background: var(--paper); color: var(--typewriter); font-family: var(--type); font-size: 18px; line-height: 1.3; border-radius: 2px; box-shadow: var(--shadow); transform: rotate(-0.8deg); animation: pop 0.5s var(--spring) both; }
-.exhibit.decoy { transform: rotate(1deg); animation-delay: 0.3s; }
 .exhibit-tag { position: absolute; top: -10px; left: 12px; padding: 2px 10px; font-family: var(--display); font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; background: var(--ink); color: var(--paper); }
-.exhibit.decoy .exhibit-tag { background: var(--red); }
 .verdict-banner { grid-column: 1; display: flex; flex-direction: column; gap: 4px; font-family: var(--type); font-size: 18px; color: var(--paper); }
 .verdict-banner p { animation: pop 0.4s var(--spring) both; }
 .verdict-banner b { font-family: var(--display); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--amber); }

@@ -75,7 +75,7 @@ test('up to 8 get a seat, the rest watch', () => {
   assert.equal(ctx.room.practice, false);
 });
 
-test('solo practice: no Mole, the decoy shown alongside, a short hold the host can end, no points', () => {
+test('solo practice: no Mole, a short hold the host can end, no points', () => {
   const ctx = makeRoom();
   ctx.room.join('p1', 'A');
   assert.ok(ctx.room.start('p1', { intro: false }));
@@ -84,7 +84,6 @@ test('solo practice: no Mole, the decoy shown alongside, a short hold the host c
   const d = dossierOf(ctx, 'p1');
   assert.equal(d.role, 'detective');
   assert.equal(d.practice, true);
-  assert.equal(d.decoy, ctx.room.current.decoy);
   ctx.room.input('p1', { type: 'ready', case: 1 });
   toEnd(ctx);
   assert.equal(ctx.room.phase, 'hold');
@@ -96,7 +95,7 @@ test('solo practice: no Mole, the decoy shown alongside, a short hold the host c
   assert.equal(ctx.room.totals.get('p1').total, 0);
 });
 
-test('a case: private dossiers (the Mole gets the decoy), ready ends it early, then 3-2-1-FREEZE and the hold', () => {
+test('a case: private dossiers (the Mole gets nothing), ready ends it early, then 3-2-1-FREEZE and the hold', () => {
   const ctx = startedGame(4);
   assert.equal(ctx.room.phase, 'dossier');
   assert.equal(ctx.room.phaseEndsAt - ctx.now(), DOSSIER_MS);
@@ -105,9 +104,9 @@ test('a case: private dossiers (the Mole gets the decoy), ready ends it early, t
   const files = ids(4).map((id) => dossierOf(ctx, id));
   const moles = files.filter((f) => f.role === 'mole');
   assert.equal(moles.length, 1);
-  moles.forEach((f) => assert.equal(f.prompt, ctx.room.current.decoy));
-  files.filter((f) => f.role === 'detective').forEach((f) => assert.equal(f.prompt, ctx.room.current.prompt));
-  assert.ok(files.every((f) => f.action === ctx.room.current.action));
+  moles.forEach((f) => { assert.equal(f.prompt, null); assert.equal(f.action, null); });
+  files.filter((f) => f.role === 'detective').forEach((f) => { assert.equal(f.prompt, ctx.room.current.prompt); assert.equal(f.action, ctx.room.current.action); });
+  assert.equal(phase.data.action, undefined, 'the gesture is not public either');
   ids(4).forEach((id) => ctx.room.input(id, { type: 'ready', case: 1 }));
   assert.equal(ctx.room.phase, 'countdown');
   assert.equal(ctx.room.phaseEndsAt - ctx.now(), COUNTDOWN_MS);

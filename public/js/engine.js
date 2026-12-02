@@ -1,7 +1,7 @@
 // Authoritative Sussmates room logic: a webcam social-deduction game in a 1940s interrogation room.
 //
-// Each case: everyone gets a private dossier (DOSSIER): the detectives get the real prompt, the Mole(s) get a
-// decoy prompt for the same on-camera gesture and know they're the Mole. Then a synchronised 3-2-1-FREEZE
+// Each case: everyone gets a private dossier (DOSSIER): the detectives get the real prompt and gesture, the
+// Mole(s) get a blank file and have to fake it. Then a synchronised 3-2-1-FREEZE
 // (COUNTDOWN) on the host's clock, and everyone holds the gesture to camera while the room inspects the lineup and
 // clicks a mugshot to accuse someone (HOLD). The REVEAL stamps the real prompt, the decoy, the Mole(s) and who
 // accused whom, and scores it. After the last case, the FINAL verdict (results).
@@ -372,19 +372,19 @@
       if (announce) this.order.forEach((id) => this.sendDossier(id));
     }
 
-    // Each player's private case file: the real prompt, or the decoy and the news that they're the Mole.
+    // Each player's private case file: the real prompt, or (for the Mole) a blank file.
     dossierFor(id) {
       const c = this.current;
       if (!c || !this.order.includes(id)) return null;
       const mole = c.moles.includes(id);
+      // The Mole gets nothing: no gesture, no question. They have to watch the others and fake it.
       return {
         case: this.caseNo,
         role: mole ? 'mole' : 'detective',
-        action: c.action,
-        prompt: mole ? c.decoy : c.prompt,
+        action: mole ? null : c.action,
+        prompt: mole ? null : c.prompt,
         moles: c.moles.length,
         practice: this.practice,
-        decoy: this.practice ? c.decoy : undefined,
         partners: mole ? c.moles.filter((m) => m !== id).map((m) => this.memberInfo(m)) : [],
       };
     }
@@ -547,8 +547,8 @@
         phase: this.phase, case: this.caseNo, cases: this.cases, now: this.now(), phaseEndsAt: this.phaseEndsAt, phaseMs: this.phaseMs,
         totals: [...this.totals.values()].map((t) => ({ ...t })), lineup: this.order.slice(), options: { ...this.options }, practice: !!this.practice,
       };
+      // The gesture stays secret (the Mole mustn't see it) until the verdict, which carries it in the result.
       if (this.current && this.phase !== 'intro') {
-        p.action = this.current.action;
         p.pack = this.current.pack;
         p.moleCount = this.current.moles.length;
       }
