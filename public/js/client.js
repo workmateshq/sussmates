@@ -204,7 +204,7 @@
     $('room-view').style.display = 'block';
     $('room-code-txt').textContent = payload.roomCode;
     autoStartCamera();
-    Audio.preload(['typewriter', 'intro-vo', ...['busted', 'escaped'].flatMap((k) => Array.from({ length: Engine.VERDICT_VOS }, (_, i) => `${k}-0${i + 1}`))]);
+    Audio.preload(['vibraphone-sting', 'typewriter', 'intro-vo', ...['busted', 'escaped'].flatMap((k) => Array.from({ length: Engine.VERDICT_VOS }, (_, i) => `${k}-0${i + 1}`))]);
     renderCam();
     $('lobby-card').classList.toggle('link-room', state.linkRoom);
     renderSlots();
@@ -504,7 +504,8 @@
     if (state.phase) renderDossier(state.phase);
     if (fresh) {
       replay($('dossier-sheet'), 'out');
-      play('folder');
+      // A vibraphone sting as the file comes out (the synthesised paper swish if it hasn't loaded).
+      if (!Audio.sample('vibraphone-sting', 0.8)) play('folder');
       // The sheet being typed (sound/typewriter.mp3; synthesised keys if it hasn't loaded).
       setTimeout(() => { if (!Audio.sample('typewriter')) play('typing', 8); }, 250);
     }
