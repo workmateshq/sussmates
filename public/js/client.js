@@ -1017,7 +1017,21 @@
     function drop(layer, anywhere) {
       return { layer, x: rand(-0.1, 1.1) * W, y: anywhere ? rand(0, H) : rand(-H * 0.3, -10), v: rand(...layer.speed), l: rand(...layer.len) };
     }
+    // The searchlight is drawn at 1/8 size and scaled up (a cheap, very soft blur); the lit rain is drawn full size.
+    const lightCanvas = document.createElement('canvas');
+    const lctx = lightCanvas.getContext('2d');
+    const sparkle = document.createElement('canvas');
+    const sctx = sparkle.getContext('2d');
+    let LW = 1;
+    let LH = 1;
+    const sizeLight = () => {
+      LW = lightCanvas.width = Math.max(1, Math.round(W / 8));
+      LH = lightCanvas.height = Math.max(1, Math.round(H / 8));
+      sparkle.width = W;
+      sparkle.height = H;
+    };
     size();
+    sizeLight();
     LAYERS.forEach((L) => { for (let i = 0; i < L.n; i++) drops.push(drop(L, true)); });
     // A small grain tile, regenerated a few times a second, stamped over the rain.
     const grain = document.createElement('canvas');
@@ -1036,10 +1050,10 @@
     let wind = 0;
     let windTarget = -0.18;
     let light = null; // the searchlight sweeping across
-    let nextLight = performance.now() + rand(3000, 7000);
+    let nextLight = performance.now() + rand(2500, 6000);
     let last = 0;
     let frame = 0;
-    window.addEventListener('resize', size);
+    window.addEventListener('resize', () => { size(); sizeLight(); });
     (function tick(t) {
       requestAnimationFrame(tick);
       if (t - last < 33) return;
@@ -1047,31 +1061,54 @@
       last = t;
       frame += 1;
       ctx.clearRect(0, 0, W, H);
-      // The searchlight: a big soft beam of streetlamp gold, crossing over a few seconds.
+      // The searchlight: a long beam swinging up from the street below, drawn small and scaled up so it's very
+      // soft, with a hazy hotspot where it lands. Rain inside the beam catches the light.
       if (!light && t > nextLight) {
         const ltr = Math.random() < 0.5;
-        light = { start: t, dur: rand(5000, 8000), from: ltr ? -0.3 : 1.3, to: ltr ? 1.3 : -0.3, y: rand(0.15, 0.6), r: rand(0.28, 0.42), tilt: rand(-0.4, 0.4) };
+        light = { start: t, dur: rand(6000, 9000), x0: rand(0.25, 0.75), from: ltr ? -0.9 : 0.9, to: ltr ? 0.9 : -0.9, spread: rand(0.09, 0.14) };
       }
+      let lit = 0;
+      lctx.clearRect(0, 0, LW, LH);
       if (light) {
         const k = (t - light.start) / light.dur;
         if (k >= 1) { light = null; nextLight = t + rand(9000, 18000); } else {
           const ease = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
-          const x = (light.from + (light.to - light.from) * ease) * W;
-          const y = light.y * H;
-          const r = light.r * Math.max(W, H);
-          const fade = Math.sin(Math.PI * k);
+          lit = Math.sin(Math.PI * k) ** 1.3;
+          const angle = light.from + (light.to - light.from) * ease; // radians from straight up
+          const ox = light.x0 * LW;
+          const oy = LH * 1.25; // below the bottom of the screen
+          const len = LH * 1.9;
+          const tip = (a) => [ox + Math.sin(a) * len, oy - Math.cos(a) * len];
+          const [lx, ly] = tip(angle - light.spread);
+          const [rx, ry] = tip(angle + light.spread);
+          // The beam: brightest near the street, fading with distance
+          const [cx, cy] = tip(angle);
+          const g = lctx.createLinearGradient(ox, oy, cx, cy);
+          g.addColorStop(0, `rgba(255, 238, 200, ${0.55 * lit})`);
+          g.addColorStop(0.45, `rgba(255, 232, 190, ${0.22 * lit})`);
+          g.addColorStop(1, 'rgba(255, 228, 180, 0)');
+          lctx.fillStyle = g;
+          lctx.beginPath();
+          lctx.moveTo(ox - 2, oy);
+          lctx.lineTo(lx, ly);
+          lctx.lineTo(rx, ry);
+          lctx.lineTo(ox + 2, oy);
+          lctx.closePath();
+          lctx.fill();
+          // A hazy glow where the beam passes through the low cloud
+          const [hx, hy] = [ox + Math.sin(angle) * LH * 1.05, oy - Math.cos(angle) * LH * 1.05];
+          const hg = lctx.createRadialGradient(hx, hy, 0, hx, hy, LH * 0.35);
+          hg.addColorStop(0, `rgba(255, 240, 210, ${0.18 * lit})`);
+          hg.addColorStop(1, 'rgba(255, 240, 210, 0)');
+          lctx.fillStyle = hg;
+          lctx.fillRect(0, 0, LW, LH);
+          // Blur it a little more where the browser can, then scale up (which softens it further).
           ctx.save();
-          ctx.translate(x, y);
-          ctx.rotate(light.tilt);
-          ctx.scale(1, 0.55);
-          const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-          g.addColorStop(0, `rgba(255, 236, 190, ${0.38 * fade})`);
-          g.addColorStop(0.3, `rgba(255, 226, 170, ${0.17 * fade})`);
-          g.addColorStop(1, 'rgba(255, 220, 160, 0)');
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.arc(0, 0, r, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.globalCompositeOperation = 'screen';
+          ctx.filter = 'blur(18px)';
+          ctx.drawImage(lightCanvas, 0, 0, W, H);
           ctx.restore();
         }
       }
@@ -1109,6 +1146,29 @@
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
+      // Rain in the beam: the same streaks, brighter, kept only where the light falls.
+      if (lit > 0.02) {
+        sctx.clearRect(0, 0, W, H);
+        sctx.lineCap = 'round';
+        LAYERS.forEach((L) => {
+          sctx.strokeStyle = `rgba(255, 244, 222, ${Math.min(1, L.alpha * 4)})`;
+          sctx.lineWidth = L.width;
+          sctx.beginPath();
+          drops.forEach((d) => {
+            if (d.layer !== L) return;
+            sctx.moveTo(d.x, d.y);
+            sctx.lineTo(d.x - d.l * wind, d.y - d.l);
+          });
+          sctx.stroke();
+        });
+        sctx.globalCompositeOperation = 'destination-in';
+        sctx.drawImage(lightCanvas, 0, 0, W, H);
+        sctx.globalCompositeOperation = 'source-over';
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(sparkle, 0, 0);
+        ctx.restore();
+      }
       if (frame % 4 === 1) regrain();
       ctx.fillStyle = ctx.createPattern(grain, 'repeat');
       ctx.fillRect(0, 0, W, H);
