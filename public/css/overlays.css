@@ -15,7 +15,8 @@
 .intro-card .big-title { color: var(--ink); text-align: center; }
 .intro-rules { list-style: none; margin: 16px 0 6px; display: flex; flex-direction: column; gap: 8px; }
 .intro-rules li { position: relative; padding: 4px 0 4px 30px; font-family: var(--type); font-size: 17px; line-height: 1.35; opacity: 0; animation: rule-in 0.5s var(--ease) both; }
-.intro-rules li::before { content: '\2715'; position: absolute; left: 4px; top: 4px; color: var(--red); font-family: var(--display); }
+/* The cross sits on the first line of text: same font size and line height as the rule */
+.intro-rules li::before { content: '\2715'; position: absolute; left: 4px; top: 4px; font: 700 17px/1.35 var(--mono); color: var(--red); }
 @keyframes rule-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .intro-cta { margin-top: 14px; text-align: center; font-family: var(--display); font-weight: 700; font-size: clamp(30px, 5vw, 42px); letter-spacing: 0.06em; text-transform: uppercase; color: var(--red); opacity: 0; animation: rule-in 0.6s var(--ease) both; }
 .intro-bar { margin-top: 16px; height: 3px; background: rgba(0, 0, 0, 0.12); overflow: hidden; }

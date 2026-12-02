@@ -133,7 +133,8 @@
           { "prompt": "you've ever lied about having seen a film to join a conversation", "decoy": "you've ever walked out of a film halfway through" },
           { "prompt": "you've ever ghosted someone", "decoy": "you've ever had a pen pal" },
           { "prompt": "you've ever stalked an ex online this year", "decoy": "you've ever deleted a social media app" },
-          { "prompt": "you've ever pretended to be on the phone to avoid someone", "decoy": "you've ever had a phone call that lasted over an hour" }
+          { "prompt": "you've ever pretended to be on the phone to avoid someone", "decoy": "you've ever had a phone call that lasted over an hour" },
+          { "prompt": "you'd never tell a friend their partner is bad news", "decoy": "you've ever set two friends up on a date" }
         ],
         "count_fingers": [
           { "prompt": "how many people in your contacts you'd never actually call", "decoy": "how many people you've called this week" },
@@ -146,7 +147,7 @@
         "thumbs_vote": [
           { "prompt": "Reading your partner's messages is fair game.", "decoy": "Couples should share a streaming account." },
           { "prompt": "It's OK to leave a party without saying goodbye.", "decoy": "Parties are better on a Friday than a Saturday." },
-          { "prompt": "Never tell a friend their partner is bad news.", "decoy": "You should always bring a gift to a dinner party." },
+          { "prompt": "Ghosting is a perfectly fine way to end things.", "decoy": "You should always bring a gift to a dinner party." },
           { "prompt": "A white lie is better than an awkward truth.", "decoy": "Handwritten cards are better than texts." },
           { "prompt": "You should split the bill evenly no matter what you ordered.", "decoy": "Tipping should be included in the price." },
           { "prompt": "Checking someone out on social media before a first date is essential.", "decoy": "First dates should be in the daytime." }

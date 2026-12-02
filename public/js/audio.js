@@ -167,6 +167,18 @@
       try { sfx[name](...args); } catch (err) { console.warn('Sound failed', name, err); }
     },
     preload(names = []) { ['golf-clap', ...names].forEach(load); },
+    // A short recorded effect, if it's loaded (returns false otherwise).
+    sample(name, level = 1) {
+      const buf = samples[name];
+      if (!ready() || !buf) return false;
+      const src = ac.createBufferSource();
+      src.buffer = buf;
+      const g = ac.createGain();
+      g.gain.value = level;
+      src.connect(g).connect(out);
+      src.start();
+      return true;
+    },
     // A voiceover from `offset` seconds in (late joiners pick it up mid-way). Returns stop(); the sound toggle
     // mutes it like everything else.
     voice(name, offset = 0) {

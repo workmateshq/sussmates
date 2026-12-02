@@ -45,11 +45,11 @@ There is no game server. Sussmates is peer-to-peer like the other …mates games
 - **Reconnects and late joiners**: a returning player gets their dossier and the pictures so far; anyone new watches from the gallery. If the host leaves, another player takes over.
 - **Black and white**: on by default (a high-contrast filter on every camera picture); the half-moon button switches to colour.
 - **Voiceovers**: the briefing, plus a detective's line at every verdict: `busted-01..03` when the Mole's caught and `escaped-01..03` when they get away, each taking turns (the host picks, so the room hears the same one). None in practice.
-- **Audio**: synthesised in the browser with the Web Audio API: typewriter keys as your file unseals, countdown knocks, the flashbulb and shutter at FREEZE, rubber-stamp thuds, a brassy sting at the verdict, a siren for a bust and a sly bass slide for an escape. The golf clap at the end is a recording ([`public/sound/golf-clap.mp3`](public/sound/golf-clap.mp3)). One mute button.
+- **Audio**: synthesised in the browser with the Web Audio API: the case file being typed ([`public/sound/typewriter.mp3`](public/sound/typewriter.mp3)), countdown knocks, the flashbulb and shutter at FREEZE, rubber-stamp thuds, a brassy sting at the verdict, a siren for a bust and a sly bass slide for an escape. The golf clap at the end is a recording ([`public/sound/golf-clap.mp3`](public/sound/golf-clap.mp3)). One mute button.
 
 ### The case deck
 
-[`public/js/cases.js`](public/js/cases.js) is plain JSON: `ACTIONS` (the six gestures: `raise_hand`, `count_fingers`, `thumbs_vote`, `cover_left_eye`, `cover_left_ear`, `cover_mouth`), `PACKS`, and `CASES[pack][action]`: a list of `{ prompt, decoy }`. (The decoys aren't used in play any more, since the Mole gets a blank file, but they're kept in the deck.) 108 cases (6 per pack per gesture). The tests check that every prompt is unique and every decoy differs from its prompt.
+[`public/js/cases.js`](public/js/cases.js) is plain JSON: `ACTIONS` (the six gestures: `raise_hand`, `count_fingers`, `thumbs_vote`, `cover_left_eye`, `cover_left_ear`, `cover_mouth`), `PACKS`, and `CASES[pack][action]`: a list of `{ prompt, decoy }`. (The decoys aren't used in play any more, since the Mole gets a blank file, but they're kept in the deck.) 109 cases (6 or 7 per pack per gesture). The tests check that every prompt is unique and every decoy differs from its prompt.
 
 ### Files
 
@@ -59,7 +59,7 @@ public/
   404.html          GitHub Pages fallback: turns /sussmates/<room> links into ?room=<room>
   css/              base.css, lobby.css, case.css, overlays.css
   js/               config.js, cases.js, engine.js, net.js, camera.js, audio.js, client.js
-  sound/            intro-vo, busted-01..03, escaped-01..03, golf-clap
+  sound/            intro-vo, busted-01..03, escaped-01..03, typewriter, golf-clap
 test/               node --test suite for the engine and the deck
 ```
 
