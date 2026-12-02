@@ -25,7 +25,8 @@
   const CASES_DEFAULT = 6;
   const CASES_MIN = 5;
   const CASES_MAX = 8;
-  const INTRO_MS = 30000; // how to play (the host can skip it)
+  const INTRO_MS = 32000; // how to play, over the 31 s voiceover (the host can skip it)
+  const VERDICT_VOS = 3; // sound/busted-01..03 and escaped-01..03, each taking turns (the host picks, so everyone hears the same)
   const DOSSIER_MS = 12000; // read your file (it moves on early once everyone's ready)
   const COUNTDOWN_MS = 3600; // 3, 2, 1, FREEZE! (FREEZE lands at the end)
   const HOLD_MS = 25000; // hold the pose, inspect the lineup, accuse someone
@@ -146,6 +147,7 @@
       this.result = null;
       this.totals = new Map(); // id -> { id, name, number, color, total, accused, moleTurns, escapes }
       this.options = {};
+      this.voCount = { busted: 0, escaped: 0 };
     }
 
     get players() {
@@ -481,6 +483,11 @@
         practice: this.practice,
         ...scored,
       };
+      // The detective's line over the verdict: caught, or got away (none in practice).
+      if (!this.practice && c.moles.length) {
+        const kind = scored.busted.length ? 'busted' : 'escaped';
+        this.result.vo = `${kind}-0${(this.voCount[kind]++ % VERDICT_VOS) + 1}`;
+      }
       this.ready = new Set();
       this.setPhase('reveal', REVEAL_MS);
     }
@@ -598,6 +605,7 @@
     CASES_MIN,
     CASES_MAX,
     INTRO_MS,
+    VERDICT_VOS,
     DOSSIER_MS,
     COUNTDOWN_MS,
     HOLD_MS,

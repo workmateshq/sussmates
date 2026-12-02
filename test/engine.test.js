@@ -174,6 +174,18 @@ test('the reveal: the real prompt, the decoy, the Moles, who accused whom, and t
   assert.equal(r.unanimous, true);
   ids(4).filter((id) => id !== mole).forEach((id) => assert.equal(ctx.room.totals.get(id).total, CATCH_POINTS + UNANIMOUS_BONUS));
   assert.equal(ctx.room.totals.get(mole).accused, 3);
+  assert.equal(r.vo, 'busted-01', 'the caught line');
+});
+
+test('verdict voiceovers take turns: busted-01..03 and escaped-01..03', () => {
+  const ctx = startedGame(4, { intro: false, cases: 8 });
+  const vos = [];
+  for (let c = 1; c <= 8; c++) {
+    toEnd(ctx); toEnd(ctx); toEnd(ctx); // nobody accuses: the Mole escapes every time
+    vos.push(ctx.last('phase').data.result.vo);
+    toEnd(ctx);
+  }
+  assert.deepEqual(vos, ['escaped-01', 'escaped-02', 'escaped-03', 'escaped-01', 'escaped-02', 'escaped-03', 'escaped-01', 'escaped-02']);
 });
 
 test('Continue: the host moves on at once; anyone else once every player has', () => {

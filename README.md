@@ -13,7 +13,7 @@ Play it at **https://workmateshq.github.io/sussmates/**, or jump into a shared r
 
 ### A case
 
-1. **Briefing**: a 30-second how-to-play at the start of the game (the host can skip it).
+1. **Briefing**: a 32-second how-to-play over the detective's voiceover ([`public/sound/intro-vo.mp3`](public/sound/intro-vo.mp3)), with each rule appearing as it's said (the host can skip it).
 2. **Your case file (12 seconds)**: a typed sheet slides out of a manila folder with what to do on FREEZE.
    - **Detectives** get the real prompt, e.g. *Raise your hand if you've ever muted yourself just to laugh at someone.*
    - **The Mole** gets a blank file stamped THE MOLE: they don't know the gesture or the question, so they have to copy the others on FREEZE and keep a straight face. One Mole for up to 6 players, two for 7 or 8 (who know each other).
@@ -44,6 +44,7 @@ There is no game server. Sussmates is peer-to-peer like the other …mates games
 - **Pictures, not video**: each player sends a small cut-out frame (192×144 WebP) a few times a second, and the host relays them in batches as a `frames` event. At FREEZE each sends a sharper 360×270 photo (`snap`). Pictures never ride in the phase updates. This keeps it light enough for 8 players on one host. The movement is a bit jerky, so the FREEZE photo is the evidence that counts. Your own tile shows your camera live and smooth.
 - **Reconnects and late joiners**: a returning player gets their dossier and the pictures so far; anyone new watches from the gallery. If the host leaves, another player takes over.
 - **Black and white**: on by default (a high-contrast filter on every camera picture); the half-moon button switches to colour.
+- **Voiceovers**: the briefing, plus a detective's line at every verdict: `busted-01..03` when the Mole's caught and `escaped-01..03` when they get away, each taking turns (the host picks, so the room hears the same one). None in practice.
 - **Audio**: synthesised in the browser with the Web Audio API: typewriter keys as your file unseals, countdown knocks, the flashbulb and shutter at FREEZE, rubber-stamp thuds, a brassy sting at the verdict, a siren for a bust and a sly bass slide for an escape. The golf clap at the end is a recording ([`public/sound/golf-clap.mp3`](public/sound/golf-clap.mp3)). One mute button.
 
 ### The case deck
@@ -58,7 +59,7 @@ public/
   404.html          GitHub Pages fallback: turns /sussmates/<room> links into ?room=<room>
   css/              base.css, lobby.css, case.css, overlays.css
   js/               config.js, cases.js, engine.js, net.js, camera.js, audio.js, client.js
-  sound/            golf-clap.mp3
+  sound/            intro-vo, busted-01..03, escaped-01..03, golf-clap
 test/               node --test suite for the engine and the deck
 ```
 

@@ -204,7 +204,7 @@
     $('room-view').style.display = 'block';
     $('room-code-txt').textContent = payload.roomCode;
     autoStartCamera();
-    Audio.preload();
+    Audio.preload(['intro-vo', ...['busted', 'escaped'].flatMap((k) => Array.from({ length: Engine.VERDICT_VOS }, (_, i) => `${k}-0${i + 1}`))]);
     renderCam();
     $('lobby-card').classList.toggle('link-room', state.linkRoom);
     renderSlots();
@@ -581,14 +581,16 @@
   }
 
   // ---------- The briefing ----------
+  // Timed to the voiceover (sound/intro-vo.mp3, 31.0 s).
   const INTRO_RULES = [
-    [1, 'Everyone gets a secret case file saying what to do on FREEZE.'],
-    [6, 'One of you is the Mole. Their file is blank, so they have to watch you and fake it.'],
-    [11, 'On 3, 2, 1, FREEZE, do the gesture to your camera and hold it.'],
-    [16, 'Watch the lineup for late movers, wrong fingers and shifty eyes. Click a mugshot to accuse.'],
-    [21, 'Detectives score for catching the Mole. The Mole scores for slipping away, or framing an innocent.'],
+    [2.2, 'Everyone gets a secret case file saying what to do on FREEZE.'],
+    [8.1, "One of you is the Mole. They don't get a file, so they're making it up as they go."],
+    [14.9, 'On 3, 2, 1, FREEZE, do what your file says to your camera, and hold it.'],
+    [22.3, 'Watch the lineup for late movers, wrong fingers and shifty eyes. Click a mugshot to accuse.'],
+    [24.6, 'Catch the Mole and you score. Let them walk (or frame an innocent) and the Mole scores instead.'],
   ];
   let introKey = null;
+  let stopIntroVo = null;
   function showIntro(p) {
     $('intro-overlay').classList.add('show');
     $('intro-skip').hidden = !isHost();
@@ -604,18 +606,20 @@
       return li;
     }));
     $('intro-cta').textContent = 'Trust nobody.';
-    $('intro-cta').style.animationDelay = `${Math.max(0, 25 - elapsed)}s`;
+    $('intro-cta').style.animationDelay = `${Math.max(0, 29.6 - elapsed)}s`;
+    if (stopIntroVo) stopIntroVo();
+    stopIntroVo = Audio.voice('intro-vo', elapsed);
     const bar = $('intro-progress');
     bar.style.transition = 'none';
     bar.style.width = `${Math.min(100, (elapsed * 1000 / p.phaseMs) * 100)}%`;
     void bar.offsetWidth;
     bar.style.transition = `width ${Math.max(0, p.phaseMs / 1000 - elapsed)}s linear`;
     bar.style.width = '100%';
-    play('typing', 10);
   }
   function hideIntro() {
     $('intro-overlay').classList.remove('show');
     introKey = null;
+    if (stopIntroVo) { stopIntroVo(); stopIntroVo = null; }
   }
   $('intro-skip').addEventListener('click', () => net.emit('input', { type: 'skipIntro' }));
 
@@ -877,7 +881,11 @@
         stamp.textContent = r.practice ? 'Practice' : mole ? (r.busted.includes(id) ? 'Guilty' : 'The Mole') : r.framed === id ? 'Framed' : 'Clean';
         replay(stamp, 'thud');
       });
-      if (k && !r.practice) play(r.busted.length ? 'busted' : 'escaped');
+      // The detective's line (picked by the host); the synthesised siren or bass slide if it hasn't loaded.
+      if (k && !r.practice) {
+        if (r.vo) Audio.voice(r.vo);
+        else play(r.busted.length ? 'busted' : 'escaped');
+      }
       if (k) later(250, () => play('stamp'));
     });
     later(k * 2800, () => {
