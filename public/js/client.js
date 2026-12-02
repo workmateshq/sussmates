@@ -504,8 +504,7 @@
     if (state.phase) renderDossier(state.phase);
     if (fresh) {
       replay($('dossier-sheet'), 'out');
-      // A vibraphone sting as the file comes out (the synthesised paper swish if it hasn't loaded).
-      if (!Audio.sample('vibraphone-sting', 0.8)) play('folder');
+      play('folder');
       // The sheet being typed (sound/typewriter.mp3; synthesised keys if it hasn't loaded).
       setTimeout(() => { if (!Audio.sample('typewriter')) play('typing', 8); }, 250);
     }
@@ -871,7 +870,8 @@
     $('verdict-prompt').textContent = Cases.fullText(r.action, r.prompt);
     $('verdict-banner').innerHTML = '';
     $('crimeboard').innerHTML = '';
-    if (k) play('sting');
+    // The verdict: a vibraphone sting (the synthesised brass chord if it hasn't loaded).
+    if (k && !Audio.sample('vibraphone-sting', 0.8)) play('sting');
     const tiles = () => [...document.querySelectorAll('#lineup .mug')];
     later(k * 1500, () => {
       tiles().forEach((tile) => {

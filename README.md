@@ -45,7 +45,7 @@ There is no game server. Sussmates is peer-to-peer like the other …mates games
 - **Reconnects and late joiners**: a returning player gets their dossier and the pictures so far; anyone new watches from the gallery. If the host leaves, another player takes over.
 - **Black and white**: on by default (a high-contrast filter on every camera picture); the half-moon button switches to colour.
 - **Voiceovers**: the briefing, plus a detective's line at every verdict: `busted-01..03` when the Mole's caught and `escaped-01..03` when they get away, each taking turns (the host picks, so the room hears the same one). None in practice.
-- **Audio**: synthesised in the browser with the Web Audio API: a vibraphone sting and the case file being typed as it comes out ([`vibraphone-sting.mp3`](public/sound/vibraphone-sting.mp3), [`typewriter.mp3`](public/sound/typewriter.mp3)), countdown knocks, the flashbulb and shutter at FREEZE, rubber-stamp thuds, a brassy sting at the verdict, a siren for a bust and a sly bass slide for an escape. The golf clap at the end is a recording ([`public/sound/golf-clap.mp3`](public/sound/golf-clap.mp3)). One mute button.
+- **Audio**: synthesised in the browser with the Web Audio API: the case file being typed as it comes out ([`typewriter.mp3`](public/sound/typewriter.mp3)), a vibraphone sting at the verdict ([`vibraphone-sting.mp3`](public/sound/vibraphone-sting.mp3)), countdown knocks, the flashbulb and shutter at FREEZE, rubber-stamp thuds, a siren for a bust and a sly bass slide for an escape. The golf clap at the end is a recording ([`public/sound/golf-clap.mp3`](public/sound/golf-clap.mp3)). One mute button.
 
 ### The case deck
 

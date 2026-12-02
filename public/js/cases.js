@@ -15,7 +15,7 @@
     "ACTIONS": [
       { "id": "raise_hand", "name": "Raise a hand", "cue": "Raise your hand if...", "help": "Hand up high and keep it there, or keep both hands down." },
       { "id": "count_fingers", "name": "Count on your fingers", "cue": "Show with your fingers...", "help": "Hold your answer up to the camera. Five means five or more. A fist is zero." },
-      { "id": "thumbs_vote", "name": "Thumbs up, down or sideways", "cue": "Thumbs up, down or sideways", "help": "Up means guilty as charged, I agree. Down means not a chance. Sideways means you can't decide." },
+      { "id": "thumbs_vote", "name": "Thumbs up, down or sideways", "cue": "Thumbs up, down or sideways", "help": "Thumbs up if you agree, down if you don't, sideways if you can't decide." },
       { "id": "cover_left_eye", "name": "Cover your left eye", "cue": "Cover your LEFT eye if...", "help": "Your left: it's on the left of your own picture (your camera is a mirror). If not, keep both eyes open." },
       { "id": "cover_left_ear", "name": "Cover your left ear", "cue": "Cover your LEFT ear if...", "help": "Your left: it's on the left of your own picture (your camera is a mirror). If not, hands down." },
       { "id": "cover_mouth", "name": "Cover your mouth", "cue": "Cover your mouth if...", "help": "No comment: hand over your mouth if it's true. If not, keep that poker face." }
@@ -198,7 +198,8 @@
     const a = action(actionId);
     if (!a || !text) return text || '';
     if (actionId === 'count_fingers') return `Show with your fingers ${text}.`;
-    if (actionId === 'thumbs_vote') return text;
+    // A hot take: thumbs up if you agree, down if you don't, sideways if you can't decide.
+    if (actionId === 'thumbs_vote') return `Thumbs up, down or sideways: ${text}`;
     return `${a.cue.replace(/\.\.\.$/, '')} ${text}.`;
   }
 
