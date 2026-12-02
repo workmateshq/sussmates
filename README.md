@@ -32,7 +32,7 @@ Play it at **https://workmateshq.github.io/sussmates/**, or jump into a shared r
 
 ### The gestures
 
-On the HUD a silhouette shows each gesture. **Your left is on the left of your own picture**: your camera works like a mirror, so the icons are drawn the way you see yourself.
+The gesture is in your case file. For the left eye and left ear, the hint while you hold reminds you: **your left is on the left of your own picture**, because your camera works like a mirror.
 
 ## How it works
 

@@ -613,23 +613,6 @@
   }
   $('intro-skip').addEventListener('click', () => net.emit('input', { type: 'skipIntro' }));
 
-  // ---------- The gesture: silhouettes (your LEFT is on the left of your own mirrored picture) ----------
-  const HAND = '#e3b04b';
-  function gestureSvg(action) {
-    const body = '<circle cx="50" cy="38" r="15" fill="currentColor"/><path d="M18 100c2-22 15-34 32-34s30 12 32 34z" fill="currentColor"/>';
-    const hand = (x, y) => `<rect x="${x - 7}" y="${y - 8}" width="14" height="16" rx="5" fill="${HAND}"/>`;
-    const pieces = {
-      raise_hand: `<path d="M28 74 L24 20" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>${hand(24, 14)}`,
-      count_fingers: `<g stroke="${HAND}" stroke-width="3.4" stroke-linecap="round"><path d="M44 72V60M49 72V57M54 72V58M59 72V61"/></g>${hand(51, 78)}`,
-      thumbs_vote: `<path d="M50 70V58" stroke="${HAND}" stroke-width="5" stroke-linecap="round"/>${hand(50, 78)}`,
-      cover_left_eye: `<path d="M24 80 L40 40" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>${hand(43, 35)}`,
-      cover_left_ear: `<path d="M20 82 L30 46" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>${hand(33, 40)}`,
-      cover_mouth: `<path d="M30 82 L46 52" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>${hand(50, 46)}`,
-    };
-    const leftTag = /left/.test(action) ? '<text x="4" y="18" font-size="16" font-family="Oswald, sans-serif" font-weight="700" fill="#c8102e">L</text>' : '';
-    return `<svg viewBox="0 0 100 100">${body}${pieces[action] || ''}${leftTag}</svg>`;
-  }
-
   // ---------- A case ----------
   const PHASE_TITLE = {
     dossier: 'Read your case file',
@@ -664,13 +647,8 @@
     }
     $('case-no').innerHTML = `Case <b>${p.case}</b> of ${p.cases}`;
     $('case-phase').textContent = PHASE_TITLE[p.phase] || '';
-    const a = Cases.action(p.action);
-    if (a) {
-      $('action-icon').innerHTML = gestureSvg(a.id);
-      $('action-name').textContent = a.name;
-      $('action-help').textContent = a.help;
-    }
     renderDossier(p);
+    $('brief').hidden = $('dossier').hidden;
     renderLineup(p);
     const playing = inLineup(p);
     const ready = (p.ready || []).includes(state.playerId);
@@ -679,6 +657,7 @@
     $('case-help').innerHTML = !playing && p.phase !== 'reveal' ? "You're in the gallery: watch the lineup and spot the Mole."
       : p.phase === 'dossier' ? (ready ? `Ready. Waiting for the others (${(p.ready || []).length}/${p.lineup.length})...` : 'Read your file, then get your hand ready. It starts on FREEZE.')
         : p.phase === 'countdown' ? 'On FREEZE: do it and hold it.'
+          : p.phase === 'hold' && /left/.test(p.action || '') && !(p.accusations && p.accusations[state.playerId]) ? 'Your LEFT is on the left of your own picture (your camera is a mirror). Hold it, and click a mugshot to accuse.'
           : p.phase === 'hold' && p.practice ? 'Hold the pose and check how you look on camera. Real games have a Mole to catch here.'
           : p.phase === 'hold' ? (p.accusations && p.accusations[state.playerId] ? `You accused <b>${esc(memberById(p.accusations[state.playerId]).name)}</b>. Click another mugshot to change your mind.` : 'Keep holding the pose. Click a mugshot to accuse your suspect.')
             : '';
