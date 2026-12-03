@@ -204,7 +204,7 @@
     $('room-view').style.display = 'block';
     $('room-code-txt').textContent = payload.roomCode;
     autoStartCamera();
-    Audio.preload(['orchestra-hit', 'typewriter', 'intro-vo', ...['busted', 'escaped', 'winner'].flatMap((k) => Array.from({ length: Engine.VERDICT_VOS }, (_, i) => `${k}-0${i + 1}`))]);
+    Audio.preload(['orchestra-hit', 'typewriter', 'intro-vo', ...['busted', 'escaped', 'winner', 'suspect'].flatMap((k) => Array.from({ length: Engine.VERDICT_VOS }, (_, i) => `${k}-0${i + 1}`))]);
     renderCam();
     $('lobby-card').classList.toggle('link-room', state.linkRoom);
     renderSlots();
@@ -864,6 +864,8 @@
       $('countdown-sub').hidden = false;
       replay($('countdown-num'), 'pop');
       announce("Who's the Mole? Hold your pose and click the mugshot you suspect.");
+      // With it, a suspect voiceover (sound/suspect-01..03.mp3): taking turns case by case, so everyone hears the same one.
+      Audio.voice(`suspect-0${((p.case - 1) % Engine.VERDICT_VOS) + 1}`);
       setTimeout(() => { if (cs.key === round) $('countdown').classList.remove('show', 'accuse'); }, 2600);
     }, 1000);
     play('shutter');
