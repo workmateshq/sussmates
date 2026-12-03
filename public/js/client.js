@@ -204,7 +204,7 @@
     $('room-view').style.display = 'block';
     $('room-code-txt').textContent = payload.roomCode;
     autoStartCamera();
-    Audio.preload(['orchestra-hit', 'typewriter', 'intro-vo', ...['busted', 'escaped'].flatMap((k) => Array.from({ length: Engine.VERDICT_VOS }, (_, i) => `${k}-0${i + 1}`))]);
+    Audio.preload(['orchestra-hit', 'typewriter', 'intro-vo', ...['busted', 'escaped', 'winner'].flatMap((k) => Array.from({ length: Engine.VERDICT_VOS }, (_, i) => `${k}-0${i + 1}`))]);
     renderCam();
     $('lobby-card').classList.toggle('link-room', state.linkRoom);
     renderSlots();
@@ -850,9 +850,22 @@
     if (cs.froze) return;
     cs.froze = true;
     $('countdown').classList.add('show');
+    $('countdown').classList.remove('accuse');
+    $('countdown-sub').hidden = true;
     $('countdown-num').textContent = 'FREEZE!';
     replay($('countdown-num'), 'pop');
-    setTimeout(() => $('countdown').classList.remove('show'), 1000);
+    // Then, in a real game and in the lineup: who's the Mole? A nudge to pick a suspect, over the photos.
+    const nudge = !p.practice && inLineup(p), round = cs.key;
+    setTimeout(() => {
+      if (cs.key !== round || !nudge || (state.phase && state.phase.phase === 'reveal')) { $('countdown').classList.remove('show'); return; }
+      $('countdown').classList.add('accuse');
+      $('countdown-num').textContent = "Who's the Mole?";
+      $('countdown-sub').textContent = 'Hold your pose and click the mugshot you suspect.';
+      $('countdown-sub').hidden = false;
+      replay($('countdown-num'), 'pop');
+      announce("Who's the Mole? Hold your pose and click the mugshot you suspect.");
+      setTimeout(() => { if (cs.key === round) $('countdown').classList.remove('show', 'accuse'); }, 2600);
+    }, 1000);
     play('shutter');
     replay($('flash'), 'go');
     if (!inLineup(p) || !Camera.on) return;
@@ -871,7 +884,7 @@
   function runReveal(p) {
     const r = p.result;
     if (!r) return;
-    $('countdown').classList.remove('show');
+    $('countdown').classList.remove('show', 'accuse');
     const elapsed = Math.max(0, (net.hostNow() - (p.phaseEndsAt - p.phaseMs)) / 1000);
     const k = elapsed < 1 ? 1 : 0; // late arrivals see it settled
     $('verdict').hidden = false;
@@ -1225,7 +1238,10 @@
     $('results-overlay').classList.add('show');
     play('stamp');
     if (winners.length) confetti();
-    Audio.podium(null);
+    // A winner (or a tie): one of the winner voiceovers (sound/winner-01..03.mp3) a couple of seconds into the
+    // golf clap, picked from who won so everyone hears the same one.
+    const voPick = [...winnerIds.join()].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % Engine.VERDICT_VOS;
+    Audio.podium(winners.length ? `winner-0${voPick + 1}` : null);
     announce(`${title} ${standings.map((r) => `${r.name} ${r.total}`).join(', ')}.`);
   }
 

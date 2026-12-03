@@ -26,7 +26,7 @@
   const CASES_MIN = 5;
   const CASES_MAX = 8;
   const INTRO_MS = 32000; // how to play, over the 31 s voiceover (the host can skip it)
-  const VERDICT_VOS = 3; // sound/busted-01..03 and escaped-01..03, each taking turns (the host picks, so everyone hears the same)
+  const VERDICT_VOS = 3; // sound/busted-01..03 and escaped-01..03, each taking turns (the host picks, so everyone hears the same); winner-01..03 at the podium (client.js)
   const DOSSIER_MS = 12000; // read your file (it moves on early once everyone's ready)
   const COUNTDOWN_MS = 3600; // 3, 2, 1, FREEZE! (FREEZE lands at the end)
   const HOLD_MS = 25000; // hold the pose, inspect the lineup, accuse someone

@@ -125,6 +125,11 @@ body.noir-bw .mug-live, body.noir-bw .mug-freeze img { filter: grayscale(1) cont
 .countdown.show { display: grid; }
 .countdown span { font-family: var(--display); font-weight: 700; font-size: clamp(120px, 24vw, 280px); line-height: 1; color: var(--paper); text-shadow: 0 10px 40px #000; letter-spacing: 0.04em; }
 .countdown span.pop { animation: pop 0.45s var(--spring); }
+.countdown-inner { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 0 16px; text-align: center; }
+/* After FREEZE: who's the Mole? — smaller, in the case file's amber, with how to accuse underneath */
+.countdown.accuse span { font-size: clamp(54px, 9vw, 112px); color: var(--amber); text-transform: uppercase; }
+.countdown p { margin: 0; font-family: var(--type); font-size: clamp(18px, 2.2vw, 26px); color: var(--paper); text-shadow: 0 4px 18px #000; }
+.countdown p[hidden] { display: none; }
 .flash { position: fixed; inset: 0; z-index: 45; background: #fff; opacity: 0; pointer-events: none; }
 .flash.go { animation: flash 0.7s ease-out; }
 @keyframes flash { 0% { opacity: 0.85; } 100% { opacity: 0; } }
