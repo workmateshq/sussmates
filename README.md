@@ -20,7 +20,7 @@ Play it at **https://workmateshq.github.io/sussmates/**, or jump into a shared r
    - Press **Got it. Ready.** Once everyone has, the countdown starts.
 3. **3, 2, 1, FREEZE!**: a big countdown on the host's clock, so it lands at the same instant everywhere. At FREEZE a flashbulb goes off, everyone's camera takes a sharper photo, and the cameras stop: from then on each mugshot is that player's FREEZE photo.
 4. **Hold and interrogate (25 seconds)**: hold the pose under the interrogation lamp while everyone studies the lineup for late movers, wrong finger counts, mirrored left/right slip-ups and shifty eyes. Click a mugshot to stamp it **SUSPECT** (click again to take it back). Accusations show live on each tile. Once everyone's accused someone, it wraps up 3 seconds later.
-5. **The verdict (20 seconds)**: the real case goes up, every mugshot is stamped **GUILTY**, **THE MOLE**, **FRAMED** or **CLEAN**. Players press **Continue** (the host moves everyone on at once).
+5. **The reveal (20 seconds)**: the real case goes up, every mugshot is stamped **GUILTY**, **THE MOLE**, **FRAMED** or **CLEAN**. Players press **Continue** (the host moves everyone on at once).
 6. **The crime board (5 seconds)**: a pop-up with the running totals and who scored what, before the next case.
 7. After the last case: the **final verdict**, with the Chief Detective's podium plus **Most Wanted** (the most accused) and **Smoothest Mole** (the most escapes).
 

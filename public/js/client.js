@@ -637,7 +637,7 @@
     dossier: 'Read your case file',
     countdown: 'Get into position...',
     hold: 'Hold the pose! Find the Mole.',
-    reveal: 'The verdict',
+    reveal: 'The reveal',
   };
 
   function showCase(p, force) {
@@ -906,7 +906,7 @@
     $('countdown-sub').hidden = true;
     const elapsed = Math.max(0, (net.hostNow() - (p.phaseEndsAt - p.phaseMs)) / 1000);
     const k = elapsed < 1 ? 1 : 0; // late arrivals see it settled
-    // The pacing (ms): THE VERDICT slams down with the orchestra hit, holds, flies up into the header; the real case
+    // The pacing (ms): THE REVEAL slams down with the orchestra hit, holds, flies up into the header; the real case
     // and the mugshots are dealt into place; then the stamps, and the banner and points.
     const T = { fly: 1700, deal: 2500, stamps: 3900, banner: 5400, discuss: 7000 };
     const tiles = () => [...document.querySelectorAll('#lineup .mug')];
