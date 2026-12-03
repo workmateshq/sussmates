@@ -195,8 +195,8 @@
       this.broadcastLobby();
       if (!this.started) return;
       this.send(id, 'gameStarted', this.gamePayload());
-      // A returning player (same id) gets their dossier and the pictures so far.
-      if (this.isPlaying(id)) this.sendDossier(id);
+      // A returning player (same id) gets their dossier, the gallery the case, and both the pictures so far.
+      this.sendDossier(id);
       this.snaps.forEach((data, pid) => this.send(id, 'snap', { case: this.caseNo, id: pid, data }));
       if (this.frames.size) this.send(id, 'frames', Object.fromEntries(this.frames));
     }
@@ -282,7 +282,7 @@
       if (introMs > 0) this.setPhase('intro', introMs, false);
       else this.beginCase(false);
       this.broadcast('gameStarted', this.gamePayload());
-      if (this.phase === 'dossier') this.order.forEach((id) => this.sendDossier(id));
+      if (this.phase === 'dossier') this.sendDossiers();
       this.stopLoop();
       this.loop = this.setInterval(() => this.gameTick(), 1000 / TICK_RATE);
       return true;
@@ -372,13 +372,16 @@
       this.snaps = new Map();
       this.result = null;
       this.setPhase('dossier', this.options.dossierMs || DOSSIER_MS, announce);
-      if (announce) this.order.forEach((id) => this.sendDossier(id));
+      if (announce) this.sendDossiers();
     }
 
     // Each player's private case file: the real prompt, or (for the Mole) a blank file.
+    // The gallery (watching, not playing) gets the real case too, like a TV audience in on it — but not who
+    // the Mole is.
     dossierFor(id) {
       const c = this.current;
-      if (!c || !this.order.includes(id)) return null;
+      if (!c || !this.members.has(id)) return null;
+      if (!this.order.includes(id)) return { case: this.caseNo, role: 'gallery', action: c.action, prompt: c.prompt, moles: c.moles.length, practice: this.practice, partners: [] };
       const mole = c.moles.includes(id);
       // The Mole gets nothing: no gesture, no question. They have to watch the others and fake it.
       return {
@@ -396,6 +399,10 @@
       if (!this.current || !['dossier', 'countdown', 'hold'].includes(this.phase)) return;
       const d = this.dossierFor(id);
       if (d) this.send(id, 'dossier', d);
+    }
+
+    sendDossiers() {
+      this.members.forEach((_, id) => this.sendDossier(id));
     }
 
     allReady() {

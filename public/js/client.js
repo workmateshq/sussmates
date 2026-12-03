@@ -504,7 +504,7 @@
   net.on('dossier', (d) => {
     const fresh = !cs.dossier || cs.dossier.case !== d.case;
     cs.dossier = d;
-    if (state.phase) renderDossier(state.phase);
+    if (state.phase) { renderDossier(state.phase); $('brief').hidden = $('dossier').hidden; }   // (the gallery's file shows the moment it lands, not at the next phase)
     if (fresh) {
       replay($('dossier-sheet'), 'out');
       play('folder');
@@ -651,6 +651,9 @@
       cs.step = null;
       cs.discussing = false;
       if (cs.dossier && cs.dossier.case !== p.case) cs.dossier = null;
+      $('lineup').classList.remove('verdict-wait');
+      $('case-phase').classList.remove('landing');
+      $('verdict-title').classList.remove('show', 'fly');
       buildLineup(p);
       $('verdict').hidden = true;
     }
@@ -786,8 +789,9 @@
     const d = cs.dossier && cs.dossier.case === p.case ? cs.dossier : null;
     const box = $('dossier');
     const playing = inLineup(p);
-    box.hidden = p.phase === 'reveal' || !playing;
+    box.hidden = p.phase === 'reveal' || (!playing && !(d && d.role === 'gallery'));
     box.classList.toggle('mole', !!d && d.role === 'mole');
+    $('dossier-stamp').hidden = !!d && d.role === 'gallery';   // (no stamp on the gallery's copy)
     if (!d) {
       $('dossier-role').textContent = 'Case file';
       $('dossier-text').textContent = 'Your file is on its way...';
@@ -796,6 +800,13 @@
       return;
     }
     const full = d.prompt ? Cases.fullText(d.action, d.prompt) : '';
+    if (d.role === 'gallery') {
+      $('dossier-role').textContent = d.practice ? 'The practice case' : 'The case';
+      $('dossier-text').textContent = full;
+      $('dossier-note').textContent = d.practice ? "You're watching. This is what the players are doing on FREEZE."
+        : `You're watching. Every player has this file except ${d.moles > 1 ? `${d.moles} Moles, whose files are blank` : 'the Mole, whose file is blank'}. Spot who's faking.`;
+      return;
+    }
     if (d.practice) {
       $('dossier-stamp').textContent = 'PRACTICE';
       $('dossier-role').textContent = 'Practice case';
@@ -834,12 +845,15 @@
 
   // ---------- 3, 2, 1, FREEZE ----------
   let lastCount = null;
+  const NUDGE_MS = 3500;   // FREEZE to "Who's the Mole?" and its voiceover
   function runCountdown(p) {
     const left = p.phaseEndsAt - net.hostNow();
     const n = left > 2400 ? 3 : left > 1200 ? 2 : left > 0 ? 1 : 0;
     if (n && lastCount !== `${cs.key}:${n}`) {
       lastCount = `${cs.key}:${n}`;
       $('countdown-num').textContent = String(n);
+      $('countdown').classList.remove('accuse');
+      $('countdown-sub').hidden = true;   // (only ever under "Who's the Mole?")
       $('countdown').classList.add('show');
       replay($('countdown-num'), 'pop');
       play('tick', n);
@@ -854,20 +868,22 @@
     $('countdown-sub').hidden = true;
     $('countdown-num').textContent = 'FREEZE!';
     replay($('countdown-num'), 'pop');
-    // Then, in a real game and in the lineup: who's the Mole? A nudge to pick a suspect, over the photos.
-    const nudge = !p.practice && inLineup(p), round = cs.key;
+    // Then, in a real game: who's the Mole? A nudge to pick a suspect (or, in the gallery, to spot the faker), over the photos.
+    // FREEZE clears after a second, then a beat (NUDGE_MS in all) for everyone to take in the photos first.
+    const nudge = !p.practice, gallery = !inLineup(p), round = cs.key;
+    setTimeout(() => { if (cs.key === round && !$('countdown').classList.contains('accuse')) $('countdown').classList.remove('show'); }, 1000);
     setTimeout(() => {
-      if (cs.key !== round || !nudge || (state.phase && state.phase.phase === 'reveal')) { $('countdown').classList.remove('show'); return; }
-      $('countdown').classList.add('accuse');
+      if (cs.key !== round || !nudge || (state.phase && state.phase.phase !== 'hold')) return;
+      $('countdown').classList.add('show', 'accuse');
       $('countdown-num').textContent = "Who's the Mole?";
-      $('countdown-sub').textContent = 'Hold your pose and click the mugshot you suspect.';
+      $('countdown-sub').textContent = gallery ? "Watch the lineup: who's faking it?" : 'Hold your pose and click the mugshot you suspect.';
       $('countdown-sub').hidden = false;
       replay($('countdown-num'), 'pop');
-      announce("Who's the Mole? Hold your pose and click the mugshot you suspect.");
+      announce(`Who's the Mole? ${$('countdown-sub').textContent}`);
       // With it, a suspect voiceover (sound/suspect-01..03.mp3): taking turns case by case, so everyone hears the same one.
       Audio.voice(`suspect-0${((p.case - 1) % Engine.VERDICT_VOS) + 1}`);
-      setTimeout(() => { if (cs.key === round) $('countdown').classList.remove('show', 'accuse'); }, 2600);
-    }, 1000);
+      setTimeout(() => { if (cs.key === round) { $('countdown').classList.remove('show', 'accuse'); $('countdown-sub').hidden = true; } }, 2600);
+    }, NUDGE_MS);
     play('shutter');
     replay($('flash'), 'go');
     if (!inLineup(p) || !Camera.on) return;
@@ -887,16 +903,52 @@
     const r = p.result;
     if (!r) return;
     $('countdown').classList.remove('show', 'accuse');
+    $('countdown-sub').hidden = true;
     const elapsed = Math.max(0, (net.hostNow() - (p.phaseEndsAt - p.phaseMs)) / 1000);
     const k = elapsed < 1 ? 1 : 0; // late arrivals see it settled
-    $('verdict').hidden = false;
-    requestAnimationFrame(fitLineup);
+    // The pacing (ms): THE VERDICT slams down with the orchestra hit, holds, flies up into the header; the real case
+    // and the mugshots are dealt into place; then the stamps, and the banner and points.
+    const T = { fly: 1700, deal: 2500, stamps: 3900, banner: 5400, discuss: 7000 };
+    const tiles = () => [...document.querySelectorAll('#lineup .mug')];
     $('verdict-prompt').textContent = Cases.fullText(r.action, r.prompt);
     $('verdict-banner').innerHTML = '';
-    // The verdict: an orchestra hit (the synthesised brass chord if it hasn't loaded).
-    if (k && !Audio.sample('orchestra-hit', 0.8)) play('sting');
-    const tiles = () => [...document.querySelectorAll('#lineup .mug')];
-    later(k * 1500, () => {
+    if (k) {
+      $('verdict').hidden = true;
+      $('lineup').classList.add('verdict-wait');
+      tiles().forEach((t) => t.classList.remove('dealt'));
+      const box = $('verdict-title'), word = $('verdict-title-text');
+      box.classList.remove('fly'); word.style.transform = ''; word.style.opacity = '';
+      box.classList.add('show');
+      $('case-phase').classList.add('landing');
+      // The verdict: an orchestra hit (the synthesised brass chord if it hasn't loaded).
+      if (!Audio.sample('orchestra-hit', 0.8)) play('sting');
+      later(T.fly, () => {
+        // Up into the header's phase title (or just away, where the header has none — a phone).
+        const to = $('case-phase').getBoundingClientRect(), from = word.getBoundingClientRect();
+        box.classList.add('fly');
+        if (to.width && to.height) {
+          const sc = to.height / from.height;
+          word.style.transform = `translate(${to.left + to.width / 2 - (from.left + from.width / 2)}px, ${to.top + to.height / 2 - (from.top + from.height / 2)}px) scale(${sc})`;
+        } else word.style.transform = 'translateY(-40vh) scale(0.2)';
+        word.style.opacity = '0';
+        later(750, () => { $('case-phase').classList.remove('landing'); box.classList.remove('show', 'fly'); word.style.transform = ''; word.style.opacity = ''; });
+      });
+      later(T.deal, () => {
+        $('verdict').hidden = false;
+        replay($('verdict'), 'deal-in');
+        requestAnimationFrame(fitLineup);
+        $('lineup').classList.remove('verdict-wait');
+        tiles().forEach((t, i) => { t.style.animationDelay = `${0.12 + i * 0.14}s`; t.classList.add('dealt'); });
+        play('folder');
+      });
+    } else {
+      $('verdict-title').classList.remove('show', 'fly');
+      $('case-phase').classList.remove('landing');
+      $('lineup').classList.remove('verdict-wait');
+      $('verdict').hidden = false;
+      requestAnimationFrame(fitLineup);
+    }
+    later(k * T.stamps, () => {
       tiles().forEach((tile) => {
         const id = tile.dataset.id;
         const mole = r.moles.includes(id);
@@ -915,7 +967,7 @@
       }
       if (k) later(250, () => play('stamp'));
     });
-    later(k * 2800, () => {
+    later(k * T.banner, () => {
       const names = (ids) => ids.map((id) => (id === state.playerId ? 'You' : memberById(id).name)).join(' & ');
       const were = (ids) => (ids.length > 1 || ids[0] === state.playerId ? 'were' : 'was');
       const escaped = r.moles.filter((id) => !r.busted.includes(id));
@@ -936,7 +988,7 @@
       if (k && (r.points[state.playerId] || 0) > 0) play('points');
       announce(`${$('verdict-banner').textContent} The real case: ${$('verdict-prompt').textContent}`);
     });
-    later(k * 4200, () => { cs.discussing = true; });
+    later(k * T.discuss, () => { cs.discussing = true; });
   }
 
   // ---------- The crime board, between cases ----------

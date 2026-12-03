@@ -95,6 +95,17 @@ test('solo practice: no Mole, a short hold the host can end, no points', () => {
   assert.equal(ctx.room.totals.get('p1').total, 0);
 });
 
+test('the gallery gets the case (the real prompt), but not who the Mole is', () => {
+  const ctx = startedGame(4, { intro: false });
+  ctx.room.join('g1', 'Watcher');
+  ctx.room.announceJoin('g1');
+  const f = dossierOf(ctx, 'g1');
+  assert.equal(f.role, 'gallery');
+  assert.equal(f.prompt, ctx.room.current.prompt);
+  assert.equal(f.action, ctx.room.current.action);
+  assert.ok(!JSON.stringify(f).includes(ctx.room.current.moles[0]), 'no Mole in the gallery file');
+});
+
 test('a case: private dossiers (the Mole gets nothing), ready ends it early, then 3-2-1-FREEZE and the hold', () => {
   const ctx = startedGame(4);
   assert.equal(ctx.room.phase, 'dossier');
