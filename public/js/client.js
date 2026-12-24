@@ -43,7 +43,7 @@
   function applySoundPrefs() {
     const on = !Audio.muted;
     const btn = $('sfx-toggle');
-    btn.setAttribute('aria-pressed', String(on));
+    btn.querySelector('.sfx-label').textContent = `SFX ${on ? 'on' : 'off'}`;
     btn.classList.toggle('off', !on);
     btn.title = `Sound effects ${on ? 'on' : 'off'} (click to turn ${on ? 'off' : 'on'})`;
   }
